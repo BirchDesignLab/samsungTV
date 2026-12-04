@@ -4,6 +4,13 @@ Goal: replace the slow, ad-laden Smart Hub experience on a Samsung UN43RU7100FXZ
 
 Status (2026-11-16): baseline snapshot taken, four paths proposed, root research reviewed. Owner reports firmware `T-MSLAKUC-1510.0`. SDB execution test run once: all six injection requests closed instantly with empty output while the ordinary query succeeded — the published pattern is refused on this TV (`diagnostics/sdb-check-20261117T044630959754Z.json`). Root via that route is closed. No implementation path selected or TV modifications made by this project.
 
+## Open items (2026-12-04)
+
+- TizenBrew is installed but not set up: on the TV, Apps > `12345` > Host PC IP = `127.0.0.1`, hold power to restart, open TizenBrew > TizenTube. Then check: does video play, are ads gone, does 4K/HDR work.
+- TV Plus test block (`unified-ad-segment-cdn-ak-us-east-1.akamaized.net`): result at an ad break not yet seen. Blocked hits on that host in the query log mark the break times.
+- AdGuard service restart-on-boot fix: unproven until this PC reboots once and the service comes back.
+- Gateway: reserve 192.168.1.88 for this PC (owner; needs the access code).
+
 ## Start here
 
 - `research/2026-11-16-root-assessment.md` — latest review, confirmed firmware, corrections to the root claims, and next checks.
