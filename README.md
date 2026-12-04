@@ -92,6 +92,7 @@ Design: "Living Sky", Gulf Coast edition (2026-11-17; replaced "Quiet"). Big sky
 
 ### On the TV
 
+- YouTube ads (2026-12-04): DNS cannot block them, so TizenBrew v2.0.5 (`TizenBrewStandalone-Old.wgt`, SHA-256 checked) was sideloaded with `scripts\tv\install-tizenbrew.ps1`; TizenTube runs inside it. It needs the TV's Developer Mode Host PC IP = 127.0.0.1 plus a reboot; set it back to 192.168.1.88 before `deploy-shell.ps1` or any sdb script. Stock YouTube is untouched. Not yet confirmed on screen: that TizenTube plays, and 4K/HDR in it.
 - Tooling: Tizen CLI 6.1 unpacked (not installed: the installer wants admin) from Samsung's signed `web-cli_Tizen_Studio_6.1_windows-64.exe` (download.tizen.org, in `tools/download/`) into `%USERPROFILE%\tizen-studio`, with a hand-written `sdk.info`. Data in `%USERPROFILE%\tizen-studio-data`.
 - Signing: generic Tizen author certificate "homeshell" + Tizen public distributor (no Samsung account). The 2019 TV accepts it. Password in `secrets/tizen-author-password.txt`. Keep that file and `tizen-studio-data\keystore\author\homeshell.p12`: reinstalling the same app ID with a different author cert fails (you would have to uninstall first).
 - Deploy after any change: `.\scripts\tv\deploy-shell.ps1` (TV on, Developer Mode on, Host PC IP = 192.168.1.88).
