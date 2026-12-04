@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C · Quiet</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  /* C — Quiet: a clock, your apps, nothing else until you ask. */
+  #stage { background: #08080a; }
+  .glow { position: absolute; left: 360px; top: 300px; width: 1200px; height: 620px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,196,107,.11), rgba(255,196,107,0)); }
+  .time { position: absolute; left: 0; right: 0; top: 96px; text-align: center; font-size: 232px; font-weight: 200; letter-spacing: -0.055em; line-height: 1; }
+  .time span { font-size: 40px; font-weight: 400; letter-spacing: .1em; opacity: .45; margin-left: 18px; }
+  .date { position: absolute; left: 0; right: 0; top: 346px; text-align: center; font-size: 24px; letter-spacing: .34em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+  .apps { position: absolute; left: 0; right: 0; top: 500px; text-align: center; white-space: nowrap; }
+  .app { display: inline-block; width: 176px; margin: 0 19px; vertical-align: top; }
+  .app img { width: 176px; height: 176px; border-radius: 42px; background: #111; opacity: .62; }
+  .app.on { transform: scale(1.2); margin: 0 40px; }
+  .app.on img { opacity: 1; box-shadow: 0 0 0 4px #fff, 0 30px 70px rgba(0,0,0,.8); }
+  .app .n { margin-top: 18px; font-size: 21px; font-weight: 600; opacity: 0; }
+  .app.on .n { opacity: 1; }
+  .tonight { position: absolute; left: 0; right: 0; top: 836px; text-align: center; }
+  .tonight .l { font-size: 18px; letter-spacing: .3em; text-transform: uppercase; color: rgba(255,255,255,.4); margin-bottom: 20px; }
+  .tonight .l b { color: #ffc46b; font-weight: 600; }
+  .tonight .tile { display: inline-block; width: 232px; height: 130px; margin: 0 9px; opacity: .5; border-radius: 10px; }
+  .foot { position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; font-size: 18px; color: rgba(255,255,255,.34); }
+  .fadeb { position: absolute; left: 0; right: 0; bottom: 0; height: 190px; background: linear-gradient(0deg, #08080a 22%, rgba(8,8,10,0)); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="glow"></div>
+  <div class="time" id="time"></div>
+  <div class="date" id="date"></div>
+  <div class="apps" id="apps"></div>
+  <div class="tonight"><div class="l"><b>▾</b>&nbsp; For you</div><div id="strip"></div></div>
+  <div class="fadeb"></div>
+  <div class="foot" id="foot"></div>
+</div>
+<script src="mock.js"></script>
+<script>
+loadAll(function (feed, stats) {
+  var t = now();
+  document.getElementById('time').innerHTML = t.time + '<span>' + t.ampm + '</span>';
+  document.getElementById('date').textContent = t.day + ' · ' + t.date;
+  document.getElementById('apps').innerHTML = feed.apps.map(function (a, i) {
+    return '<div class="app' + (i === 0 ? ' on' : '') + '"><img src="/' + a.icon + '" alt=""><div class="n">' + esc(a.name) + '</div></div>';
+  }).join('');
+  document.getElementById('strip').innerHTML = mixed(feed).filter(function (x) { return x.item.img; }).slice(0, 7).map(function (x) { return tile(x.item, x.app); }).join('');
+  document.getElementById('foot').textContent = num(stats.blocked) + ' trackers blocked today';
+  fit();
+});
+</script>
+</body>
+</html>

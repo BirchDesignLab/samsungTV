@@ -1,0 +1,11 @@
+/* Shared base for the three design-direction mockups. 1920x1080 stage, scaled to fit. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #000; overflow: hidden; }
+body { font-family: "SamsungOneUI", "SamsungOne", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+#stage { position: absolute; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; background: #07070a; }
+.tile { position: relative; background-color: #15151a; background-size: cover; background-position: center; border-radius: 12px; overflow: hidden; }
+.tile.noart { background-image: linear-gradient(140deg, #26262e, #121216); }
+.tile.noart.svc-netflix { background-image: linear-gradient(90deg, #e50914 0, #e50914 6px, rgba(229,9,20,0) 6px), linear-gradient(140deg, #2a1215 0%, #17090b 100%); }
+.tile .fallback { position: absolute; left: 7%; right: 7%; bottom: 9%; font-weight: 700; line-height: 1.08; letter-spacing: -0.01em; }
+.tile.focus { box-shadow: 0 0 0 4px #fff, 0 24px 60px rgba(0, 0, 0, .7); z-index: 5; }
+.svc-netflix { --svc: #e50914; } .svc-youtube { --svc: #ff0033; } .svc-hbo-max { --svc: #8a5cff; } .svc-prime-video { --svc: #1a98ff; }

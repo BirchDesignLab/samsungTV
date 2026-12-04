@@ -1,0 +1,71 @@
+# Source-of-truth config for the Samsung TV DNS filter (path A).
+# install-service.ps1 copies this to tools\AdGuardHome\ on first install;
+# AdGuard Home then owns that copy (and fills in every default).
+# Web UI is bound to this PC only (127.0.0.1:3000), so no login is configured.
+http:
+  address: 127.0.0.1:3000
+  session_ttl: 30d
+users: []
+dns:
+  bind_hosts:
+    - 192.168.1.88        # PC Ethernet. ICS already holds 0.0.0.0:53 for WSL; a specific bind coexists.
+  port: 53
+  ratelimit: 0            # LAN only
+  refuse_any: true
+  upstream_dns:
+    - https://dns.quad9.net/dns-query
+    - https://cloudflare-dns.com/dns-query
+  bootstrap_dns:
+    - 9.9.9.9
+    - 1.1.1.1
+  fallback_dns:
+    - 192.168.1.254       # gateway, if encrypted upstreams are unreachable
+  upstream_mode: load_balance
+  allowed_clients:
+    - 192.168.1.0/24
+    - 127.0.0.1
+  cache_enabled: true
+  cache_size: 4194304
+  enable_dnssec: false
+querylog:
+  enabled: true
+  file_enabled: true
+  interval: 2160h
+  size_memory: 1000
+statistics:
+  enabled: true
+  interval: 2160h
+filters:
+  - enabled: true
+    url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt
+    name: AdGuard DNS filter
+    id: 1
+  - enabled: true
+    url: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.samsung.txt
+    name: HaGeZi Samsung Tracker
+    id: 2
+whitelist_filters: []
+# Sources: research/2026-11-16-findings.md (ads + ACR domains).
+# Deliberately NOT blocking samsungcloudsolution.* wholesale: that breaks the app store.
+user_rules:
+  - '||adgrx.com^'
+  - '||samsungads.com^'
+  - '||samsungadhub.com^'
+  - '||samsungtvads.com^'
+  - '||samsungacr.com^'
+  - '||acr-us-prd.samsungcloud.tv^'
+  - '||acr0.samsungcloudsolution.com^'
+filtering:
+  filtering_enabled: true
+  protection_enabled: true
+  filters_update_interval: 24
+  blocking_mode: default
+  safe_search:
+    enabled: false
+  parental_enabled: false
+  safebrowsing_enabled: false
+dhcp:
+  enabled: false
+tls:
+  enabled: false
+schema_version: 34

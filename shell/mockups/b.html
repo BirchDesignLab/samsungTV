@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B · Wall</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  /* B — Wall: everything from every service on one screen. */
+  #stage { background: #0a0b10; }
+  .rail { position: absolute; left: 0; top: 0; bottom: 0; width: 148px; background: #0f1017; border-right: 1px solid rgba(255,255,255,.06); text-align: center; }
+  .rail .t { margin-top: 50px; font-size: 34px; font-weight: 600; letter-spacing: -0.02em; }
+  .rail .d { font-size: 15px; letter-spacing: .14em; text-transform: uppercase; opacity: .5; margin-top: 4px; margin-bottom: 44px; }
+  .rail .app { position: relative; margin: 0 auto 20px; width: 84px; height: 84px; }
+  .rail img { width: 84px; height: 84px; border-radius: 20px; background: #111; opacity: .75; }
+  .rail .app.on img { opacity: 1; box-shadow: 0 0 0 3px #fff; }
+  .rail .app.on:before { content: ""; position: absolute; left: -32px; top: 22px; width: 5px; height: 40px; border-radius: 3px; background: #ffc46b; }
+  .head { position: absolute; left: 190px; right: 60px; top: 46px; height: 80px; }
+  .head h1 { position: absolute; left: 0; top: 0; font-size: 58px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
+  .chips { position: absolute; left: 290px; top: 18px; white-space: nowrap; }
+  .chip { display: inline-block; font-size: 21px; padding: 10px 22px; border-radius: 30px; margin-right: 10px; color: rgba(255,255,255,.62); background: rgba(255,255,255,.07); }
+  .chip.on { background: #fff; color: #0a0b10; font-weight: 700; }
+  .chip i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--svc); margin-right: 10px; position: relative; top: -2px; }
+  .guard { position: absolute; right: 0; top: 24px; font-size: 20px; color: rgba(255,255,255,.6); }
+  .guard b { color: #58e08c; font-weight: 600; }
+  .wall { position: absolute; left: 190px; top: 150px; width: 1670px; display: grid; grid-template-columns: repeat(6, 265px); grid-auto-rows: 149px; grid-gap: 16px; grid-auto-flow: dense; }
+  .wall .tile { border-radius: 10px; }
+  .wall .big { grid-column: span 2; grid-row: span 2; }
+  .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 20px 16px; background: linear-gradient(0deg, rgba(0,0,0,.9), rgba(0,0,0,0)); }
+  .cap .s { font-size: 15px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.75); }
+  .cap .s i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--svc); margin-right: 9px; position: relative; top: -1px; }
+  .cap .n { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; margin-top: 4px; max-height: 62px; overflow: hidden; }
+  .tile.focus { transform: scale(1.09); }
+  .tile.focus .cap { padding: 40px 14px 11px; }
+  .tile.focus .cap .n { font-size: 18px; max-height: 40px; }
+  .tile.focus .cap .s { font-size: 12px; }
+  .fade { position: absolute; left: 148px; right: 0; bottom: 0; height: 150px; background: linear-gradient(0deg, #0a0b10 10%, rgba(10,11,16,0)); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <aside class="rail" id="rail"></aside>
+  <div class="head">
+    <h1>For you</h1>
+    <div class="chips" id="chips"></div>
+    <div class="guard" id="guard"></div>
+  </div>
+  <div class="wall" id="wall"></div>
+  <div class="fade"></div>
+</div>
+<script src="mock.js"></script>
+<script>
+loadAll(function (feed, stats) {
+  var t = now();
+  document.getElementById('rail').innerHTML = '<div class="t">' + t.time + '</div><div class="d">' + t.day.slice(0, 3) + ' ' + t.date.split(' ')[1] + '</div>' +
+    feed.apps.map(function (a) { return '<div class="app"><img src="/' + a.icon + '" alt=""></div>'; }).join('');
+  document.getElementById('chips').innerHTML = '<span class="chip on">All</span>' + feed.rows.map(function (r) { return '<span class="chip ' + svc(r.app) + '"><i></i>' + esc(r.app) + '</span>'; }).join('');
+  document.getElementById('guard').innerHTML = '<b>' + num(stats.blocked) + '</b> trackers blocked today';
+  var all = mixed(feed), html = '', big = { 0: 1, 13: 1 }, focus = 9;
+  for (var i = 0; i < 30 && i < all.length; i++) {
+    var x = all[i], isBig = big[i], isFocus = i === focus, cls = (isBig ? 'big ' : '') + (isFocus ? 'focus' : '');
+    var cap = (isBig || isFocus) && x.item.img ? '<div class="cap"><div class="s ' + svc(x.app) + '"><i></i>' + esc(x.app) + '</div><div class="n">' + esc(x.item.title) + '</div></div>' : '';
+    html += tile(x.item, x.app, cls, isBig ? 44 : 23).replace(/<\/div>$/, cap + '</div>');
+  }
+  document.getElementById('wall').innerHTML = html;
+  fit();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,264 @@
+// Living Sky home shell. ES5 only (the TV runs Chromium 63): no let/const, arrows,
+// template strings, modules or fetch. The sky itself is in sky.js.
+// Browser preview overrides: ?t=17.5 (fake hour), ?wx=rain|storm|drizzle|overcast|partly|fog|clear,
+// ?heavy=1, ?still=1 (rain without motion), ?remote=1 (OK really opens the app on the TV).
+(function () {
+  'use strict';
+  var CFG = window.SHELL_CONFIG;
+  var onTV = !!(window.tizen && window.tizen.application);
+  var served = location.protocol === 'http:' || location.protocol === 'https:';
+  var BRAIN = (served && !onTV) ? '' : CFG.brain;
+  function param(k) { var m = new RegExp('[?&]' + k + '=([^&]+)').exec(location.search); return m ? decodeURIComponent(m[1]) : null; }
+  var REMOTE = param('remote') === '1';
+  var EDIT_COLS = 4;
+  var KEYS = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', 13: 'ok', 10009: 'back', 27: 'back', 8: 'back' };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+  function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+  function clamp(n, lo, hi) { return n < lo ? lo : n > hi ? hi : n; }
+  function request(url, cb) {
+    var x = new XMLHttpRequest(), done = false;
+    function finish(v) { if (!done) { done = true; cb(v); } }
+    x.open('GET', /^https?:/.test(url) ? url : BRAIN + url);
+    x.timeout = 6000;
+    x.onload = function () { var d = null; try { d = JSON.parse(x.responseText); } catch (e) {} finish(d); };
+    x.onerror = x.ontimeout = function () { finish(null); };
+    x.send();
+  }
+  function post(path, body, cb) {
+    var x = new XMLHttpRequest();
+    x.open('POST', BRAIN + path);
+    x.timeout = 8000;
+    x.onload = function () { var d = null; try { d = JSON.parse(x.responseText); } catch (e) {} cb(d); };
+    x.onerror = x.ontimeout = function () { cb(null); };
+    x.setRequestHeader('Content-Type', 'text/plain');
+    x.send(JSON.stringify(body));
+  }
+
+  var stage = $('stage');
+  var state = { zone: 'apps', app: 0, edit: 0 };
+  var APPS_KEY = 'quiet.apps.v2';
+  var visible = load(APPS_KEY) || CFG.defaultApps.slice();
+  var weather = load('sky.weather'), lastFetch = 0, toastTimer = 0, slotEls = [], pickEls = [];
+
+  function appById(id) {
+    for (var i = 0; i < CFG.apps.length; i++) { if (CFG.apps[i].id === id) return CFG.apps[i]; }
+    return null;
+  }
+  function shownApps() {
+    var out = [];
+    visible.forEach(function (id) { var a = appById(id); if (a) out.push(a); });
+    return out;
+  }
+  function icon(a, refl) {
+    if (a.icon) return '<div class="ico" style="background-image:url(' + a.icon + ')">' +
+      (refl ? '<div class="refl"><div style="background-image:url(' + a.icon + ')"></div></div>' : '') + '</div>';
+    return '<div class="ico txt">' + esc(a.short || a.name) + '</div>';
+  }
+
+  // ---------------------------------------------------------------- build
+  function buildDock() {
+    $('dock').innerHTML = shownApps().map(function (a) {
+      var rgb = a.rgb || '255,255,255';
+      return '<div class="slot"><div class="halo" style="background:radial-gradient(closest-side,rgba(' + rgb + ',.75),rgba(' + rgb + ',0))"></div>' + icon(a, true) + '</div>';
+    }).join('');
+    slotEls = $('dock').children;
+    state.app = clamp(state.app, 0, Math.max(0, slotEls.length - 1));
+  }
+  function buildEdit() {
+    $('grid').innerHTML = CFG.apps.map(function (a) {
+      return '<div class="pick">' + icon(a) + '<div class="n">' + esc(a.name) + '</div><div class="chk">&#10003;</div></div>';
+    }).join('');
+    pickEls = $('grid').children;
+  }
+
+  // ---------------------------------------------------------------- paint
+  function paint() {
+    var i, list = shownApps();
+    stage.className = 'z-' + state.zone;
+    for (i = 0; i < slotEls.length; i++) slotEls[i].className = 'slot' + (i === state.app ? ' on' : '');
+    var s = slotEls[state.app];
+    if (s) {
+      $('label').innerHTML = '<span>' + esc(list[state.app].name) + '</span>';
+      $('label').style.transform = 'translate3d(' + ($('dock').offsetLeft + s.offsetLeft + s.offsetWidth / 2 - 960) + 'px,0,0)';
+    } else {
+      $('label').innerHTML = '';
+    }
+    for (i = 0; i < pickEls.length; i++) {
+      pickEls[i].className = 'pick' + (visible.indexOf(CFG.apps[i].id) >= 0 ? ' in' : '') + (state.zone === 'edit' && i === state.edit ? ' on' : '');
+    }
+  }
+
+  // ---------------------------------------------------------------- launch
+  function toast(msg) {
+    var t = $('toast');
+    t.innerHTML = '<span>' + esc(msg) + '</span>';
+    t.className = 'show';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.className = ''; }, 2600);
+  }
+  function tvLaunch(ids, i, fail) {
+    if (i >= ids.length) return fail();
+    function next() { tvLaunch(ids, i + 1, fail); }
+    try { tizen.application.launch(ids[i], function () {}, next); } catch (e) { next(); }
+  }
+  function launch(app) {
+    var s = slotEls[state.app];
+    if (s) { s.className = 'slot on go'; setTimeout(paint, 140); }
+    function viaBrain() {
+      post('/api/launch', { id: app.id, tizenId: (app.tizenIds || [])[0] || '', payload: '' }, function (res) {
+        if (!res || !res.ok) toast("Couldn't open " + app.name);
+      });
+    }
+    if (!onTV && !REMOTE) return toast('Would open ' + app.name + ' (preview)');
+    if (onTV) tvLaunch(app.tizenIds || [], 0, viaBrain); else viaBrain();
+  }
+
+  // ---------------------------------------------------------------- input
+  function openEdit() { state.zone = 'edit'; state.edit = 0; }
+  function closeEdit() { buildDock(); state.zone = 'apps'; }
+  function move(key) {
+    if (state.zone === 'apps') {
+      var n = slotEls.length;
+      if (key === 'left') state.app = clamp(state.app - 1, 0, n - 1);
+      else if (key === 'right') state.app = clamp(state.app + 1, 0, n - 1);
+      else if (key === 'up' || (key === 'ok' && !n)) openEdit();
+      else if (key === 'ok') launch(shownApps()[state.app]);
+      return;
+    }
+    var last = CFG.apps.length - 1;
+    if (key === 'left') state.edit = clamp(state.edit - 1, 0, last);
+    else if (key === 'right') state.edit = clamp(state.edit + 1, 0, last);
+    else if (key === 'up') state.edit = clamp(state.edit - EDIT_COLS, 0, last);
+    else if (key === 'down') state.edit = clamp(state.edit + EDIT_COLS, 0, last);
+    else if (key === 'back') closeEdit();
+    else if (key === 'ok') {
+      var id = CFG.apps[state.edit].id, at = visible.indexOf(id);
+      if (at >= 0) visible.splice(at, 1); else visible.push(id);
+      save(APPS_KEY, visible);
+    }
+  }
+  document.addEventListener('keydown', function (e) {
+    var key = KEYS[e.keyCode];
+    if (!key) return;
+    e.preventDefault();
+    move(key);
+    paint();
+  });
+
+  // Mouse/touch, for the browser preview and a phone.
+  function indexIn(list, node) {
+    for (var i = 0; i < list.length; i++) { if (list[i] === node || list[i].contains(node)) return i; }
+    return -1;
+  }
+  document.addEventListener('mouseover', function (e) {
+    var i = state.zone === 'apps' ? indexIn(slotEls, e.target) : -1;
+    if (i >= 0 && i !== state.app) { state.app = i; paint(); }
+  });
+  document.addEventListener('click', function (e) {
+    var i;
+    if (state.zone === 'edit') {
+      i = indexIn(pickEls, e.target);
+      if (i >= 0) { state.edit = i; move('ok'); } else { closeEdit(); }
+      return paint();
+    }
+    if ($('hint').contains(e.target)) { openEdit(); return paint(); }
+    i = indexIn(slotEls, e.target);
+    if (i >= 0) { state.app = i; move('ok'); paint(); }
+  });
+
+  // ---------------------------------------------------------------- clock, sky, data
+  function hourNow() {
+    var fake = param('t'), d = new Date();
+    return fake ? +fake : d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+  }
+  function tick() {
+    var d = new Date(), H = hourNow(), h = Math.floor(H), m = Math.floor((H - h) * 60);
+    var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    var months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    $('time').innerHTML = ((h + 11) % 12 + 1) + ':' + (m < 10 ? '0' : '') + m + '<span>' + (h < 12 ? 'AM' : 'PM') + '</span>';
+    $('date').textContent = days[d.getDay()] + ' · ' + months[d.getMonth()] + ' ' + d.getDate();
+  }
+  function effectiveWeather() {
+    var w = weather ? JSON.parse(JSON.stringify(weather)) : null, fake = param('wx');
+    if (fake) {
+      w = w || {};
+      w.kind = fake; w.heavy = param('heavy') === '1'; w.cloud = fake === 'partly' ? 50 : fake === 'clear' ? 0 : 100;
+      w.label = { clear: 'Clear', partly: 'Partly cloudy', overcast: 'Overcast', fog: 'Fog', drizzle: 'Drizzle', rain: w.heavy ? 'Heavy rain' : 'Rain', storm: 'Thunderstorm' }[fake] || fake;
+    }
+    return w;
+  }
+  function sky() {
+    var w = effectiveWeather();
+    Sky.render(hourNow(), w, { still: param('still') === '1' });
+    var el = $('wx');
+    if (w && w.temp != null) {
+      el.innerHTML = '<div class="t">' + w.temp + '&deg;</div><div class="s">' + esc(w.label || '') +
+        (w.high != null ? ' &nbsp;·&nbsp; H ' + w.high + '&deg; &nbsp;L ' + w.low + '&deg;' : '') + '</div>';
+      el.className = 'show';
+    } else {
+      el.className = '';
+    }
+  }
+  // WMO weather code -> [label, sky kind]. Kinds drive sky.js effects.
+  var WMO = {
+    0: ['Clear', 'clear'], 1: ['Mostly clear', 'clear'], 2: ['Partly cloudy', 'partly'], 3: ['Overcast', 'overcast'],
+    45: ['Fog', 'fog'], 48: ['Fog', 'fog'], 51: ['Light drizzle', 'drizzle'], 53: ['Drizzle', 'drizzle'], 55: ['Heavy drizzle', 'drizzle'],
+    56: ['Freezing drizzle', 'drizzle'], 57: ['Freezing drizzle', 'drizzle'], 61: ['Light rain', 'rain'], 63: ['Rain', 'rain'],
+    65: ['Heavy rain', 'rain'], 66: ['Freezing rain', 'rain'], 67: ['Freezing rain', 'rain'], 71: ['Light snow', 'snow'],
+    73: ['Snow', 'snow'], 75: ['Heavy snow', 'snow'], 77: ['Snow grains', 'snow'], 80: ['Showers', 'rain'], 81: ['Showers', 'rain'],
+    82: ['Heavy showers', 'rain'], 85: ['Snow showers', 'snow'], 86: ['Snow showers', 'snow'],
+    95: ['Thunderstorm', 'storm'], 96: ['Thunderstorm', 'storm'], 99: ['Thunderstorm', 'storm']
+  };
+  var HEAVY = { 55: 1, 65: 1, 67: 1, 75: 1, 82: 1, 99: 1 };
+  function hours(iso) { var t = iso.split('T')[1].split(':'); return +t[0] + t[1] / 60; }
+  function meteoUrl() {
+    var L = CFG.location;
+    return 'https://api.open-meteo.com/v1/forecast?latitude=' + L.lat + '&longitude=' + L.lon +
+      '&current=temperature_2m,weather_code,cloud_cover,is_day&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min' +
+      '&temperature_unit=fahrenheit&timezone=auto&forecast_days=1';
+  }
+  function refresh() {
+    lastFetch = Date.now();
+    request(meteoUrl(), function (r) {
+      if (!r || !r.current || !r.daily) return;    // offline: keep the last forecast
+      var c = r.current, d = r.daily, code = c.weather_code, m = WMO[code] || ['', 'clear'];
+      weather = {
+        temp: Math.round(c.temperature_2m), code: code, label: m[0], kind: m[1], heavy: !!HEAVY[code], cloud: c.cloud_cover,
+        high: Math.round(d.temperature_2m_max[0]), low: Math.round(d.temperature_2m_min[0]),
+        sunrise: hours(d.sunrise[0]), sunset: hours(d.sunset[0])
+      };
+      save('sky.weather', weather);
+      sky();
+    });
+    request('/api/stats', function (s) {
+      var el = $('blk');
+      if (s && s.blocked != null) {
+        el.innerHTML = '<span><i></i><b>' + String(s.blocked).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '</b>&nbsp; trackers blocked today</span>';
+        el.className = 'show';
+      } else {
+        el.className = '';
+      }
+    });
+  }
+
+  function fit() {
+    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = 'scale(' + s + ')';
+    stage.style.left = ((window.innerWidth - 1920 * s) / 2) + 'px';
+    stage.style.top = ((window.innerHeight - 1080 * s) / 2) + 'px';
+  }
+  window.addEventListener('resize', function () { fit(); paint(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) return;
+    tick(); sky();                           // JS was paused while another app was up
+    if (Date.now() - lastFetch > 5 * 60 * 1000) refresh();
+  });
+
+  fit(); Sky.init(); tick(); sky(); buildDock(); buildEdit(); paint(); refresh();
+  setInterval(tick, 5000);
+  setInterval(sky, 60 * 1000);
+  setInterval(refresh, 10 * 60 * 1000);
+})();

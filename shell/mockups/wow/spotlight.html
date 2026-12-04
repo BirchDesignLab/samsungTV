@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spotlight</title>
+<link rel="stylesheet" href="wow.css">
+<style>
+  /* A dark stage. The focused app stands in a beam of its own colour; dust drifts in the light. */
+  #stage { background: #020203; }
+  #wall { background: radial-gradient(ellipse 70% 60% at 50% 30%, #121218, #050507 70%, #020203); }
+  #floor { top: 700px; height: 380px; background: linear-gradient(to bottom, #0c0c10, #050506 60%, #020203); }
+  #edge { position: absolute; left: 0; top: 700px; width: 1920px; height: 2px; background: linear-gradient(to right, rgba(255,255,255,0), rgba(255,255,255,.14), rgba(255,255,255,0)); }
+  #mark { position: absolute; left: 0; width: 1920px; top: 470px; text-align: center; white-space: nowrap; font-size: 300px; font-weight: 800; letter-spacing: -0.04em; line-height: 1;
+    color: rgba(255,255,255,.035); text-transform: uppercase; transition: opacity .5s; }
+
+  .beam { position: absolute; top: -40px; width: 900px; height: 1040px; margin-left: -450px; opacity: 0; transition: opacity .6s ease;
+    -webkit-clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); }
+  .beam.on { opacity: 1; }
+  .pool { position: absolute; top: 820px; width: 900px; height: 260px; margin-left: -450px; border-radius: 50%; opacity: 0; transition: opacity .6s ease; }
+  .pool.on { opacity: 1; }
+  .src { position: absolute; top: -70px; width: 260px; height: 140px; margin-left: -130px; border-radius: 50%; opacity: 0; transition: opacity .6s; }
+  .src.on { opacity: 1; }
+  .dust { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff; will-change: transform, opacity; animation: float linear infinite; }
+  @keyframes float { 0% { transform: translate3d(0,0,0); opacity: 0; } 15% { opacity: .9; } 85% { opacity: .6; } 100% { transform: translate3d(40px,-260px,0); opacity: 0; } }
+
+  #clock { position: absolute; left: 0; width: 1920px; top: 110px; text-align: center; }
+  #time { font-size: 150px; font-weight: 200; letter-spacing: -0.04em; line-height: 1; }
+  #time span { font-size: 34px; font-weight: 400; letter-spacing: .1em; opacity: .5; margin-left: 14px; }
+  #date { margin-top: 18px; font-size: 21px; letter-spacing: .4em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+  #dock { bottom: 170px; }
+  #label { bottom: 430px; }
+  .slot .ico { opacity: .55; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="layer" id="wall"></div>
+  <div class="layer" id="floor"></div>
+  <div id="edge"></div>
+  <div id="mark"></div>
+  <div class="layer" id="beams"></div>
+  <div class="layer" id="grain"></div>
+  <div id="clock"><div id="time"></div><div id="date"></div></div>
+  <div id="label"></div>
+  <div id="dock"></div>
+</div>
+<script src="wow.js"></script>
+<script>
+  fit(); grain('grain', 20);
+  var c = clockParts();
+  $('time').innerHTML = c.time + '<span>' + c.ampm + '</span>';
+  $('date').textContent = c.day + ' · ' + c.date;
+  var beams = [];
+  // Built after the dock so each beam can sit over its slot.
+  setTimeout(function () {}, 0);
+  dock(function (i, a) {
+    if (!beams.length) build();
+    beams.forEach(function (b, k) { var on = k === i ? ' on' : ''; b[0].className = 'beam' + on; b[1].className = 'pool' + on; b[2].className = 'src' + on; });
+    $('mark').textContent = a.name.replace('Samsung ', '');
+  });
+  function build() {
+    var d = $('dock'), html = '', rnd = 0;
+    for (var k = 0; k < APPS.length; k++) {
+      var s = d.children[k], x = d.offsetLeft + s.offsetLeft + 84, rgb = APPS[k].rgb, dust = '';
+      for (var j = 0; j < 22; j++) {
+        rnd = (rnd * 9301 + 49297 + k * 7 + j) % 233280;
+        var fx = (rnd / 233280), dx = (fx - .5) * (240 + j * 14), dy = 200 + ((j * 53) % 560), dur = 7 + (j % 6) * 1.7;
+        dust += '<div class="dust" style="left:' + (450 + dx) + 'px;top:' + dy + 'px;animation-duration:' + dur + 's;animation-delay:-' + (j * .9) + 's;opacity:0;width:' + (2 + j % 3) + 'px;height:' + (2 + j % 3) + 'px"></div>';
+      }
+      html += '<div class="beam" style="left:' + x + 'px;background:linear-gradient(to bottom, rgba(' + rgb + ',.55), rgba(' + rgb + ',.16) 55%, rgba(' + rgb + ',.04))">' + dust + '</div>' +
+        '<div class="pool" style="left:' + x + 'px;background:radial-gradient(closest-side, rgba(' + rgb + ',.55), rgba(' + rgb + ',.12) 60%, rgba(' + rgb + ',0))"></div>' +
+        '<div class="src" style="left:' + x + 'px;background:radial-gradient(closest-side, rgba(255,255,255,.95), rgba(' + rgb + ',.6) 40%, rgba(' + rgb + ',0))"></div>';
+    }
+    $('beams').innerHTML = html;
+    var ch = $('beams').children;
+    for (k = 0; k < APPS.length; k++) beams.push([ch[k * 3], ch[k * 3 + 1], ch[k * 3 + 2]]);
+  }
+</script>
+</body>
+</html>

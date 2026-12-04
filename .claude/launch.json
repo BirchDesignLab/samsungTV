@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "brain",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "brain/server.py"
+      ],
+      "port": 8787
+    },
+    {
+      "name": "brain-8788",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "brain/server.py",
+        "--port",
+        "8788"
+      ],
+      "port": 8788
+    }
+  ]
+}

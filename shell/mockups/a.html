@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A · Marquee</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  /* A — Marquee: the focused pick lights the whole room. */
+  .bd { position: absolute; left: 0; top: 0; width: 480px; height: 270px; transform: scale(4); transform-origin: 0 0; }
+  .bd div { position: absolute; left: -30px; top: -30px; right: -30px; bottom: -30px; background-size: cover; background-position: center; filter: blur(22px) saturate(1.5); opacity: .7; }
+  .shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    background: linear-gradient(90deg, rgba(7,7,10,.92) 0%, rgba(7,7,10,.55) 46%, rgba(7,7,10,.2) 100%), linear-gradient(0deg, #07070a 4%, rgba(7,7,10,.72) 42%, rgba(7,7,10,0) 72%); }
+  header { position: absolute; left: 96px; right: 96px; top: 54px; height: 70px; }
+  .clock { position: absolute; left: 0; top: 0; font-size: 60px; font-weight: 300; letter-spacing: -0.03em; line-height: 1; }
+  .clock span { font-size: 22px; font-weight: 500; letter-spacing: .08em; margin-left: 10px; opacity: .6; }
+  .date { position: absolute; left: 4px; top: 70px; font-size: 20px; letter-spacing: .14em; text-transform: uppercase; opacity: .55; }
+  .guard { position: absolute; right: 0; top: 14px; font-size: 21px; padding: 12px 22px 12px 18px; border-radius: 40px; background: rgba(255,255,255,.08); color: rgba(255,255,255,.82); }
+  .guard i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #58e08c; margin-right: 12px; box-shadow: 0 0 14px #58e08c; }
+  .guard b { font-weight: 600; color: #fff; }
+  .hero { position: absolute; left: 96px; top: 196px; width: 900px; }
+  .kicker { font-size: 21px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #ffc46b; }
+  .kicker i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--svc, #fff); margin-right: 14px; position: relative; top: -2px; }
+  h1 { margin-top: 20px; font-size: 80px; line-height: 1.02; font-weight: 600; letter-spacing: -0.035em; max-height: 164px; overflow: hidden; }
+  .sub { margin-top: 20px; font-size: 27px; color: rgba(255,255,255,.66); }
+  .cta { margin-top: 30px; font-size: 22px; color: rgba(255,255,255,.7); }
+  .cta b { display: inline-block; padding: 9px 20px; border-radius: 30px; background: #fff; color: #07070a; font-weight: 700; margin-right: 14px; }
+  .heroart { position: absolute; right: 96px; top: 150px; width: 720px; height: 405px; border-radius: 22px; background-size: cover; background-position: center; box-shadow: 0 40px 110px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.1); }
+  .dock { position: absolute; left: 96px; top: 580px; white-space: nowrap; }
+  .dock img { width: 84px; height: 84px; border-radius: 20px; margin-right: 18px; vertical-align: top; opacity: .82; background: #111; }
+  .lbl { position: absolute; left: 96px; font-size: 20px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+  .lbl b { color: #fff; font-weight: 600; }
+  .row { position: absolute; left: 96px; white-space: nowrap; }
+  .row .tile { display: inline-block; width: 312px; height: 176px; margin-right: 22px; vertical-align: top; }
+  .row .tile.focus { transform: scale(1.07); transform-origin: left center; margin-right: 44px; }
+  .peek { opacity: .38; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bd"><div id="bd"></div></div>
+  <div class="shade"></div>
+  <header>
+    <div class="clock" id="clock"></div>
+    <div class="date" id="date"></div>
+    <div class="guard" id="guard"></div>
+  </header>
+  <section class="hero" id="hero"></section>
+  <div class="heroart" id="heroart"></div>
+  <nav class="dock" id="dock"></nav>
+  <div class="lbl" style="top:698px" id="l1"></div>
+  <div class="row" style="top:738px" id="r1"></div>
+  <div class="lbl peek" style="top:952px" id="l2"></div>
+  <div class="row peek" style="top:992px" id="r2"></div>
+</div>
+<script src="mock.js"></script>
+<script>
+loadAll(function (feed, stats) {
+  var t = now();
+  document.getElementById('clock').innerHTML = t.time + '<span>' + t.ampm + '</span>';
+  document.getElementById('date').textContent = t.day + ' · ' + t.date;
+  document.getElementById('guard').innerHTML = '<i></i><b>' + num(stats.blocked) + '</b> trackers blocked today';
+  var rows = feed.rows.filter(function (r) { return r.items[0].img; });
+  var first = rows.filter(function (r) { return r.app === 'HBO Max'; })[0] || rows[0];
+  var second = rows.filter(function (r) { return r !== first; })[0];
+  var it = first.items[0];
+  document.getElementById('bd').style.backgroundImage = 'url(/' + it.img + ')';
+  document.getElementById('heroart').style.backgroundImage = 'url(/' + it.img + ')';
+  document.getElementById('hero').innerHTML = '<div class="kicker ' + svc(first.app) + '"><i></i>' + esc(first.app) + ' · ' + esc(first.title) + '</div><h1>' + esc(it.title) + '</h1>' +
+    (it.subtitle ? '<div class="sub">' + esc(it.subtitle) + '</div>' : '') + '<div class="cta"><b>OK</b>Play on ' + esc(first.app) + '</div>';
+  document.getElementById('dock').innerHTML = feed.apps.map(function (a) { return '<img src="/' + a.icon + '" alt="">'; }).join('');
+  function fill(row, lbl, el, focus) {
+    document.getElementById(lbl).innerHTML = '<b>' + esc(row.app) + '</b> · ' + esc(row.title);
+    document.getElementById(el).innerHTML = row.items.slice(0, 6).map(function (x, i) { return tile(x, row.app, focus && i === 0 ? 'focus' : ''); }).join('');
+  }
+  fill(first, 'l1', 'r1', true);
+  fill(second, 'l2', 'r2', false);
+  fit();
+});
+</script>
+</body>
+</html>

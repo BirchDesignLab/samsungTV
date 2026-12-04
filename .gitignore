@@ -1,0 +1,12 @@
+# Private or bulky: never commit (see README "Notes").
+/secrets/
+/backup/
+/netscan/
+/diagnostics/
+/tools/
+/build/
+brain/cache/
+# Real weather location (overrides the placeholder in shell/config.js).
+/shell/config.local.js
+__pycache__/
+*.pyc
