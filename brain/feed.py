@@ -75,7 +75,13 @@ class TV:
         self.ws = websocket.create_connection(
             f"wss://{ip}:8002/api/v2/channels/samsung.remote.control?name={name}" + (f"&token={token}" if token else ""),
             sslopt={"context": ctx}, timeout=timeout if token else 60)
-        hello = json.loads(self.ws.recv())
+        # The TV may send other events first (seen: ms.remote.touchDisable while
+        # the Allow popup is up); wait for the connect, or a refusal.
+        hello = {}
+        for _ in range(10):
+            hello = json.loads(self.ws.recv())
+            if hello.get("event") in ("ms.channel.connect", "ms.channel.unauthorized", "ms.channel.timeOut"):
+                break
         if hello.get("event") != "ms.channel.connect":
             raise ConnectionError(f"TV did not accept the connection: {str(hello)[:200]}")
         new = (hello.get("data") or {}).get("token")
