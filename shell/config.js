@@ -21,7 +21,10 @@ window.SHELL_CONFIG = {
     { id: '3201512006785', name: 'Prime Video', rgb: '26,140,255', icon: 'icons/3201512006785.png', tizenIds: ['evKhCgZelL.AmazonIgnitionLauncher2'] },
     { id: '3201907018807', name: 'Netflix', rgb: '229,9,20', icon: 'icons/3201907018807.png', tizenIds: ['org.tizen.netflix-app'] },
     { id: '3201606009684', name: 'Spotify', rgb: '30,215,96', icon: 'icons/3201606009684.png', tizenIds: ['rJeHak5zRg.Spotify'] },
-    { id: 'org.tizen.browser', name: 'Internet', rgb: '95,123,247', icon: 'icons/org.tizen.browser.png', tizenIds: ['org.tizen.browser'] }
+    { id: 'org.tizen.browser', name: 'Internet', rgb: '95,123,247', icon: 'icons/org.tizen.browser.png', tizenIds: ['org.tizen.browser'] },
+    // Our own screens: `page` is opened in place (Back returns here).
+    { id: 'page:weather', name: 'Weather', rgb: '90,170,255', icon: 'icons/weather.svg', page: 'weather/index.html' },
+    { id: 'page:media', name: 'Media', rgb: '255,140,80', icon: 'icons/media.svg', page: 'media/index.html' }
     // Dropped 2026-11-16 (owner no longer uses them). To bring one back, add its line here and
     // copy its icon from backup/2026-11-16/icons/:
     //   HBO Max  3202301029760  5b8c3eb16b.BeamCTVDev
@@ -30,5 +33,5 @@ window.SHELL_CONFIG = {
 
   // Shown on first run, in this order. After that the on-screen editor
   // (the + tile) owns the list; it is remembered on the TV.
-  defaultApps: ['tvplus', '111299001912', '3201512006785', '3201907018807', '3201606009684']
+  defaultApps: ['tvplus', '111299001912', '3201512006785', '3201907018807', '3201606009684', 'page:weather', 'page:media']
 };

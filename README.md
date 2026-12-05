@@ -11,6 +11,19 @@ Status (2026-11-16): baseline snapshot taken, four paths proposed, root research
 - AdGuard service restart-on-boot fix: unproven until this PC reboots once and the service comes back.
 - Gateway: reserve 192.168.1.88 for this PC (owner; needs the access code).
 
+## TizenBrew module (2026-12-05, rough-in)
+
+This repo is itself a TizenBrew app module: root `package.json`, added on the TV as GitHub module `BirchDesignLab/samsungTV@main`. TizenBrew only loads modules from public npm/GitHub through jsDelivr, so the TV sees a change only after a push (and the CDN may lag a branch; purge with `https://purge.jsdelivr.net/gh/BirchDesignLab/samsungTV@main/<path>`). The TV's Host PC IP is `127.0.0.1` for TizenBrew, so the sdb/deploy/inspect scripts do not work until it is set back.
+
+| Part | Where | State |
+|---|---|---|
+| Home (Living Sky) | `shell/index.html` | Draws on the TV. Opening apps from the dock: not yet working there (page gets no Tizen API; tries the TV's LAN API, then the service) |
+| Weather | `shell/weather/` | Four pages: Now, Radar, Tropics, Marine. Left/Right page, Up/Down alternate map, Back = Home. Works in preview; unseen on the TV |
+| Media | `shell/media/` + `brain/server.py --media <folder>` | Browse and play the PC's videos (`/api/media`, `/stream/`, Range). Works in preview; needs the helper on `--host 192.168.1.88` and its firewall rule; unseen on the TV |
+| On-TV brain | `service/brain.js` | Node service TizenBrew runs on the TV, loopback port 8788: `/ping`, `/launch?id=`. Tested on the PC only |
+
+Design pass comes after everything runs. Typing into the TV's keyboard from the PC: `scripts/tv/send-text.py --wait 240 "text"`.
+
 ## Start here
 
 - `research/2026-11-16-root-assessment.md` — latest review, confirmed firmware, corrections to the root claims, and next checks.

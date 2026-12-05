@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080, user-scalable=no">
+<title>Weather</title>
+<!-- Gulf weather: four full-screen pages (Now, Radar, Tropics, Marine).
+     Rough-in 2026-12-05; visual design comes later. ES5 only (Chromium 63). -->
+<style>
+html, body { margin: 0; background: #000; }
+body { width: 1920px; height: 1080px; overflow: hidden; font-family: "SamsungOne", "Segoe UI", Helvetica, Arial, sans-serif; color: #eef3fa; }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: linear-gradient(#0a1830 0%, #173356 46%, #3d5878 72%, #0d2238 72.2%, #071422 100%); }
+#tabs { position: absolute; left: 0; right: 0; top: 40px; text-align: center; font-size: 26px; letter-spacing: 5px; text-transform: uppercase; color: #7f97b5; z-index: 5; }
+#tabs span { display: inline-block; margin: 0 34px; padding-bottom: 10px; border-bottom: 3px solid transparent; }
+#tabs .on { color: #fff; border-bottom-color: #ffd27a; }
+#clock { position: absolute; right: 60px; top: 34px; font-size: 40px; font-weight: 200; z-index: 5; }
+.page { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: none; }
+.page.on { display: block; }
+.p { position: absolute; background: rgba(8, 18, 34, .72); border: 1px solid rgba(255,255,255,.10); border-radius: 22px; overflow: hidden; }
+.cap { font-size: 28px; letter-spacing: 5px; text-transform: uppercase; color: #8fb0d6; }
+.big { font-weight: 200; line-height: 1; }
+.dim { color: #9fb4cf; }
+.row { display: -webkit-flex; display: flex; }
+.day { -webkit-flex: 1; flex: 1; text-align: center; }
+.day b { display: block; font-weight: 400; font-size: 24px; color: #9fb4cf; }
+.day i { display: block; font-style: normal; font-size: 30px; margin-top: 6px; }
+.day s { display: block; text-decoration: none; font-size: 22px; color: #7f97b5; }
+.day em { display: block; font-style: normal; font-size: 20px; color: #6fb7ff; height: 24px; }
+.ic { width: 54px; height: 54px; display: block; margin: 8px auto 0; }
+.map { position: absolute; left: 60px; top: 110px; width: 1800px; height: 910px; border-radius: 22px; background: #0b1524 center / contain no-repeat; }
+.hint { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font-size: 22px; color: #7f97b5; }
+.kv { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; font-size: 34px; padding: 14px 40px; }
+.kv span:first-child { color: #9fb4cf; }
+#alert { position: absolute; left: 60px; right: 60px; bottom: 34px; height: 56px; line-height: 56px; border-radius: 14px; background: rgba(255,170,60,.16); border: 1px solid rgba(255,190,90,.5); color: #ffd9a0; font-size: 24px; padding: 0 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: none; }
+#msg { position: absolute; left: 0; right: 0; top: 500px; text-align: center; font-size: 34px; color: #9fb4cf; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="tabs"><span>Now</span><span>Radar</span><span>Tropics</span><span>Marine</span></div>
+  <div id="clock"></div>
+  <div class="page" id="p0"><div id="now"></div><div id="alert"></div></div>
+  <div class="page" id="p1"><div class="map" id="radar"></div><div class="hint" id="radarhint"></div></div>
+  <div class="page" id="p2"><div class="map" id="tropics"></div><div class="hint" id="tropicshint"></div></div>
+  <div class="page" id="p3"><div id="marine"></div></div>
+  <div id="msg">Loading…</div>
+</div>
+<script src="../config.js"></script>
+<script src="../config.local.js"></script>
+<script src="weather.js"></script>
+</body>
+</html>

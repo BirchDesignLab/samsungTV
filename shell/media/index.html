@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080, user-scalable=no">
+<title>Media</title>
+<!-- Local media: browse and play videos the PC helper (brain/server.py --media)
+     shares on the LAN. Rough-in 2026-12-05; design later. ES5 only. -->
+<style>
+html, body { margin: 0; background: #000; }
+body { width: 1920px; height: 1080px; overflow: hidden; font-family: "SamsungOne", "Segoe UI", Helvetica, Arial, sans-serif; color: #eef3fa; }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: linear-gradient(#0a1830, #071422); }
+#head { position: absolute; left: 120px; top: 60px; font-size: 28px; letter-spacing: 5px; text-transform: uppercase; color: #8fb0d6; }
+#list { position: absolute; left: 120px; top: 140px; width: 1680px; }
+.it { height: 76px; line-height: 76px; padding: 0 30px; font-size: 34px; border-radius: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #b9c8dc; }
+.it.on { background: rgba(255,255,255,.14); color: #fff; }
+.it small { float: right; font-size: 24px; color: #7f97b5; }
+#msg { position: absolute; left: 120px; right: 120px; top: 420px; text-align: center; font-size: 34px; line-height: 1.5; color: #9fb4cf; }
+#player { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #000; display: none; }
+#player video { width: 1920px; height: 1080px; background: #000; }
+#osd { position: absolute; left: 60px; right: 60px; bottom: 40px; font-size: 28px; color: #fff; text-shadow: 0 2px 6px #000; display: none; }
+#bar { height: 6px; background: rgba(255,255,255,.25); border-radius: 3px; margin-top: 12px; }
+#fill { height: 6px; width: 0; background: #ffd27a; border-radius: 3px; }
+#hint { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; font-size: 22px; color: #7f97b5; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="head">Media</div>
+  <div id="list"></div>
+  <div id="msg">Loading…</div>
+  <div id="hint">OK open / play &nbsp;·&nbsp; Back up a folder</div>
+  <div id="player"><video id="v"></video><div id="osd"><span id="title"></span><span id="time" style="float:right"></span><div id="bar"><div id="fill"></div></div></div></div>
+</div>
+<script src="../config.js"></script>
+<script src="media.js"></script>
+</body>
+</html>

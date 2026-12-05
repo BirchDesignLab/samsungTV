@@ -2,6 +2,10 @@
 the DNS filter's block count, and opens apps on the TV when asked.
 
     python brain/server.py [--host 127.0.0.1] [--port 8787] [--tv 192.168.1.77]
+                           [--media D:/Videos]
+
+--media is the one folder whose videos the TV's Media page may list and play
+(default: your Videos folder). Nothing outside it is served.
 
 Default bind is this PC only. The TV needs --host 192.168.1.88 (plus a
 firewall rule) once the shell runs on it. Needs `websocket-client` for the
@@ -13,6 +17,7 @@ import mimetypes
 import sys
 import threading
 import time
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,6 +29,30 @@ CACHE = HERE / "cache"
 ADGUARD = "http://127.0.0.1:3000/control/stats"
 REFRESH_SECONDS = 600
 TV_IP = "192.168.1.77"
+MEDIA = Path.home() / "Videos"
+VIDEO_EXT = {".mp4", ".m4v", ".mkv", ".mov", ".webm", ".avi", ".ts"}
+
+
+def media_target(rel):
+    """Resolve a path under MEDIA; None if it escapes the folder."""
+    root = MEDIA.resolve()
+    target = (root / rel.strip("/")).resolve()
+    return target if target == root or root in target.parents else None
+
+
+def media_list(rel):
+    target = media_target(rel)
+    if target is None or not target.is_dir():
+        return None
+    dirs, files = [], []
+    for e in sorted(target.iterdir(), key=lambda e: e.name.lower()):
+        if e.name.startswith("."):
+            continue
+        if e.is_dir():
+            dirs.append(e.name)
+        elif e.suffix.lower() in VIDEO_EXT:
+            files.append({"name": e.name, "size": e.stat().st_size})
+    return {"path": rel.strip("/"), "dirs": dirs, "files": files}
 
 
 def adguard_stats():
@@ -94,8 +123,56 @@ class Handler(BaseHTTPRequestHandler):
             ctype += "; charset=utf-8"
         self.send(200, target.read_bytes(), ctype, cache)
 
+    def media(self, rel):
+        """Stream one video, honouring Range so the TV can seek."""
+        target = media_target(rel)
+        if target is None or not target.is_file() or target.suffix.lower() not in VIDEO_EXT:
+            return self.send(404, b"not found", "text/plain")
+        size = target.stat().st_size
+        start, end = 0, size - 1
+        rng = self.headers.get("Range", "")
+        if rng.startswith("bytes="):
+            a, _, b = rng[6:].split(",")[0].partition("-")
+            if a:
+                start = int(a)
+                end = min(int(b), end) if b else end
+            elif b:
+                start = max(0, size - int(b))
+            if start > end or start >= size:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.end_headers()
+                return
+        self.send_response(206 if rng else 200)
+        self.send_header("Content-Type", mimetypes.guess_type(target.name)[0] or "video/mp4")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Accept-Ranges", "bytes")
+        if rng:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        left = end - start + 1
+        try:
+            with target.open("rb") as f:
+                f.seek(start)
+                while left > 0:
+                    chunk = f.read(min(262144, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+        except (BrokenPipeError, ConnectionError):
+            pass  # the TV seeks by dropping the connection
+
     def do_GET(self):
-        path = self.path.split("?", 1)[0]
+        path, _, query = self.path.partition("?")
+        path = urllib.parse.unquote(path)
+        if path == "/api/media":
+            rel = urllib.parse.parse_qs(query).get("path", [""])[0]
+            listing = media_list(rel)
+            return self.json(listing) if listing is not None else self.json({"error": "not found"}, 404)
+        if path.startswith("/stream/"):   # not /media/: that is the shell's page folder
+            return self.media(path[8:])
         if path == "/api/feed":
             return self.file(CACHE, "feed.json")
         if path == "/api/stats":
@@ -121,8 +198,10 @@ if __name__ == "__main__":
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8787)
     ap.add_argument("--tv", default=TV_IP)
+    ap.add_argument("--media", default=str(MEDIA), help="folder of videos the TV may play")
     a = ap.parse_args()
     TV_IP = a.tv
+    MEDIA = Path(a.media)
     threading.Thread(target=refresher, daemon=True).start()
-    print(f"brain on http://{a.host}:{a.port}  (TV {TV_IP})", flush=True)
+    print(f"brain on http://{a.host}:{a.port}  (TV {TV_IP}, media {MEDIA})", flush=True)
     ThreadingHTTPServer((a.host, a.port), Handler).serve_forever()

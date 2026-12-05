@@ -122,19 +122,25 @@
         if (!res || !res.ok) toast("Couldn't open " + app.name);
       });
     }
+    if (app.page) { setTimeout(function () { location.href = app.page; }, 160); return; }
     if (inBrew) {
       // The TV's own LAN API opens apps by store id (it allows this origin).
       // Tries the store id, then each tizenId (TV Plus has no store id).
       // Via the TV's LAN address first (loopback was refused on the RU7100,
       // 2026-12-05), then loopback. The toast carries what each try returned.
+      // Last resort: the module's own service on the TV (service/brain.js),
+      // which has the Tizen API.
       var ids = [app.id].concat(app.tizenIds || []), tries = [], log = [], h, j;
       var hosts = tvIp ? [tvIp, '127.0.0.1'] : ['127.0.0.1'];
-      for (h = 0; h < hosts.length; h++) for (j = 0; j < ids.length; j++) tries.push([hosts[h], ids[j]]);
+      for (h = 0; h < hosts.length; h++) for (j = 0; j < ids.length; j++) {
+        tries.push([hosts[h] === '127.0.0.1' ? 'lo' : 'lan', 'POST', 'http://' + hosts[h] + ':8001/api/v2/applications/' + encodeURIComponent(ids[j])]);
+      }
+      for (j = 0; j < (app.tizenIds || []).length; j++) tries.push(['svc', 'GET', 'http://127.0.0.1:8788/launch?id=' + encodeURIComponent(app.tizenIds[j])]);
       (function tryNext(i) {
         if (i >= tries.length) return toast("Couldn't open " + app.name + ' [' + log.join(' ') + ']');
         var x = new XMLHttpRequest(), done = false;
-        function fail(why) { if (done) return; done = true; log.push((tries[i][0] === '127.0.0.1' ? 'lo' : 'lan') + ':' + why); tryNext(i + 1); }
-        x.open('POST', 'http://' + tries[i][0] + ':8001/api/v2/applications/' + encodeURIComponent(tries[i][1]));
+        function fail(why) { if (done) return; done = true; log.push(tries[i][0] + ':' + why); tryNext(i + 1); }
+        x.open(tries[i][1], tries[i][2]);
         x.timeout = 5000;
         x.onload = function () { if (x.status >= 400) fail(x.status); };
         x.onerror = function () { fail('err'); };
