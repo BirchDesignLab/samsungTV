@@ -32,6 +32,8 @@ def main():
     ap.add_argument("--ip", default="192.168.1.77")
     ap.add_argument("--home", action="store_true", help="open the Home module in TizenBrew first")
     ap.add_argument("--wait", type=float, default=15, help="seconds to wait after --home")
+    ap.add_argument("--hold", type=float, default=0,
+                    help="connect first, then wait this long before the keys (the TV may refuse new connections while a popup is up)")
     ap.add_argument("--running", action="append", default=[], help="print this app's state at the end")
     a = ap.parse_args()
 
@@ -53,6 +55,9 @@ def main():
             "appId": BREW, "action_type": "DEEP_LINK", "metaTag": json.dumps(MODULE)}}}))
         print("asked TizenBrew to open Home; waiting", a.wait, "s")
         time.sleep(a.wait)
+    if a.hold:
+        print("connected; holding", a.hold, "s", flush=True)
+        time.sleep(a.hold)
     for k in a.keys:
         ws.send(json.dumps({"method": "ms.remote.control", "params": {
             "Cmd": "Click", "DataOfCmd": "KEY_" + k.upper(), "Option": "false", "TypeOfRemote": "SendRemoteKey"}}))
