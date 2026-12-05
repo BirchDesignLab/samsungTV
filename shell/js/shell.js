@@ -10,6 +10,14 @@
   // Inside TizenBrew the page is proxied at 127.0.0.1:8081 and gets no tizen API.
   var inBrew = location.host === '127.0.0.1:8081';
   var BRAIN = (served && !onTV && !inBrew) ? '' : CFG.brain;
+  // TizenBrew's proxy answers any non-module path with the TV's LAN address.
+  var tvIp = '';
+  if (inBrew) (function () {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'http://127.0.0.1:8081/');
+    x.onload = function () { var m = /\d+\.\d+\.\d+\.\d+/.exec(x.responseText || ''); if (m && m[0] !== '127.0.0.1') tvIp = m[0]; };
+    x.send();
+  })();
   function param(k) { var m = new RegExp('[?&]' + k + '=([^&]+)').exec(location.search); return m ? decodeURIComponent(m[1]) : null; }
   var REMOTE = param('remote') === '1';
   var EDIT_COLS = 4;
@@ -117,15 +125,21 @@
     if (inBrew) {
       // The TV's own LAN API opens apps by store id (it allows this origin).
       // Tries the store id, then each tizenId (TV Plus has no store id).
-      var ids = [app.id].concat(app.tizenIds || []);
-      (function tryId(i) {
-        if (i >= ids.length) return toast("Couldn't open " + app.name);
-        var x = new XMLHttpRequest();
-        x.open('POST', 'http://127.0.0.1:8001/api/v2/applications/' + encodeURIComponent(ids[i]));
-        x.timeout = 8000;
-        x.onload = function () { if (x.status >= 400) tryId(i + 1); };
-        x.onerror = x.ontimeout = function () { tryId(i + 1); };
-        x.send();
+      // Via the TV's LAN address first (loopback was refused on the RU7100,
+      // 2026-12-05), then loopback. The toast carries what each try returned.
+      var ids = [app.id].concat(app.tizenIds || []), tries = [], log = [], h, j;
+      var hosts = tvIp ? [tvIp, '127.0.0.1'] : ['127.0.0.1'];
+      for (h = 0; h < hosts.length; h++) for (j = 0; j < ids.length; j++) tries.push([hosts[h], ids[j]]);
+      (function tryNext(i) {
+        if (i >= tries.length) return toast("Couldn't open " + app.name + ' [' + log.join(' ') + ']');
+        var x = new XMLHttpRequest(), done = false;
+        function fail(why) { if (done) return; done = true; log.push((tries[i][0] === '127.0.0.1' ? 'lo' : 'lan') + ':' + why); tryNext(i + 1); }
+        x.open('POST', 'http://' + tries[i][0] + ':8001/api/v2/applications/' + encodeURIComponent(tries[i][1]));
+        x.timeout = 5000;
+        x.onload = function () { if (x.status >= 400) fail(x.status); };
+        x.onerror = function () { fail('err'); };
+        x.ontimeout = function () { fail('timeout'); };
+        try { x.send(); } catch (e) { fail('throw'); }
       })(0);
       return;
     }
