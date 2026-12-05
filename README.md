@@ -17,9 +17,9 @@ This repo is itself a TizenBrew app module: root `package.json`, added on the TV
 
 | Part | Where | State |
 |---|---|---|
-| Home (Living Sky) | `shell/index.html` | Draws on the TV. Opening apps from the dock: not yet working there (page gets no Tizen API; tries the TV's LAN API, then the service) |
-| Weather | `shell/weather/` | Four pages: Now, Radar, Tropics, Marine. Left/Right page, Up/Down alternate map, Back = Home. Works in preview; unseen on the TV |
-| Media | `shell/media/` + `brain/server.py --media <folder>` | Browse and play the PC's videos (`/api/media`, `/stream/`, Range). Works in preview; needs the helper on `--host 192.168.1.88` and its firewall rule; unseen on the TV |
+| Home (Living Sky) | `shell/index.html` | Works on the TV. Store apps open through the TV's LAN API (`http://<TV address>:8001`; loopback is refused); built-ins like TV Plus (`org.tizen.tv-viewer`) go through the helper |
+| Weather | `shell/weather/` | Four pages: Now, Radar, Tropics, Marine. Left/Right page, Up/Down alternate map, Back = Home. Works on the TV |
+| Media | `shell/media/` + `brain/server.py --media <folder>` | Browse and play the PC's videos (`/api/media`, `/stream/`, Range). Helper runs on the Linux machine (192.168.1.90:8787, `scripts/linux/install-brain.sh`, systemd user service, paired with the TV). Reachable from the TV; playback untested (media folder empty) |
 | On-TV brain | `service/brain.js` | Node service TizenBrew runs on the TV, loopback port 8788: `/ping`, `/launch?id=`. Tested on the PC only |
 
 Design pass comes after everything runs. Typing into the TV's keyboard from the PC: `scripts/tv/send-text.py --wait 240 "text"`.
