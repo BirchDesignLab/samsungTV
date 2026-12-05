@@ -7,7 +7,9 @@
   var CFG = window.SHELL_CONFIG;
   var onTV = !!(window.tizen && window.tizen.application);
   var served = location.protocol === 'http:' || location.protocol === 'https:';
-  var BRAIN = (served && !onTV) ? '' : CFG.brain;
+  // Inside TizenBrew the page is proxied at 127.0.0.1:8081 and gets no tizen API.
+  var inBrew = location.host === '127.0.0.1:8081';
+  var BRAIN = (served && !onTV && !inBrew) ? '' : CFG.brain;
   function param(k) { var m = new RegExp('[?&]' + k + '=([^&]+)').exec(location.search); return m ? decodeURIComponent(m[1]) : null; }
   var REMOTE = param('remote') === '1';
   var EDIT_COLS = 4;
@@ -111,6 +113,21 @@
       post('/api/launch', { id: app.id, tizenId: (app.tizenIds || [])[0] || '', payload: '' }, function (res) {
         if (!res || !res.ok) toast("Couldn't open " + app.name);
       });
+    }
+    if (inBrew) {
+      // The TV's own LAN API opens apps by store id (it allows this origin).
+      // Tries the store id, then each tizenId (TV Plus has no store id).
+      var ids = [app.id].concat(app.tizenIds || []);
+      (function tryId(i) {
+        if (i >= ids.length) return toast("Couldn't open " + app.name);
+        var x = new XMLHttpRequest();
+        x.open('POST', 'http://127.0.0.1:8001/api/v2/applications/' + encodeURIComponent(ids[i]));
+        x.timeout = 8000;
+        x.onload = function () { if (x.status >= 400) tryId(i + 1); };
+        x.onerror = x.ontimeout = function () { tryId(i + 1); };
+        x.send();
+      })(0);
+      return;
     }
     if (!onTV && !REMOTE) return toast('Would open ' + app.name + ' (preview)');
     if (onTV) tvLaunch(app.tizenIds || [], 0, viaBrain); else viaBrain();
