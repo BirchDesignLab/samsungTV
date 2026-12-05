@@ -1,8 +1,9 @@
 // Settings for the home shell. Plain ES5: the TV's engine is Chromium 63.
 window.SHELL_CONFIG = {
-  // Where the helper ("brain") lives on the LAN. Only used on the TV; in a
-  // browser the shell talks to whatever served it.
-  brain: 'http://192.168.1.88:8787',
+  // Where the helper ("brain") lives on the LAN: the always-on Linux machine
+  // (scripts/linux/install-brain.sh). Only used on the TV; in a browser the
+  // shell talks to whatever served it.
+  brain: 'http://192.168.1.90:8787',
 
   // Weather for the sky comes straight from Open-Meteo (free, no key), so it
   // works even when the PC is off. Only these coordinates are sent.

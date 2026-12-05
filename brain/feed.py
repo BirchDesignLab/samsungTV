@@ -67,14 +67,21 @@ class TV:
             warnings.simplefilter("ignore", DeprecationWarning)
             ctx.minimum_version = ssl.TLSVersion.TLSv1
         ctx.set_ciphers("DEFAULT:@SECLEVEL=0")
-        token = (ROOT / "secrets" / "tv-token.txt").read_text().strip()
+        # No token yet (a new machine): the TV shows an Allow popup once and
+        # hands back a token, which is saved for next time.
+        token_file = ROOT / "secrets" / "tv-token.txt"
+        token = token_file.read_text().strip() if token_file.exists() else ""
         name = base64.b64encode(CLIENT_NAME.encode()).decode()
         self.ws = websocket.create_connection(
-            f"wss://{ip}:8002/api/v2/channels/samsung.remote.control?name={name}&token={token}",
-            sslopt={"context": ctx}, timeout=timeout)
+            f"wss://{ip}:8002/api/v2/channels/samsung.remote.control?name={name}" + (f"&token={token}" if token else ""),
+            sslopt={"context": ctx}, timeout=timeout if token else 60)
         hello = json.loads(self.ws.recv())
         if hello.get("event") != "ms.channel.connect":
             raise ConnectionError(f"TV did not accept the connection: {str(hello)[:200]}")
+        new = (hello.get("data") or {}).get("token")
+        if new and str(new) != token:
+            token_file.parent.mkdir(parents=True, exist_ok=True)
+            token_file.write_text(str(new), encoding="utf-8")
 
     def ask(self, event, data=None, wait=12):
         params = {"event": event, "to": "host"}

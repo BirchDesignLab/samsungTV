@@ -10,7 +10,7 @@
   'use strict';
   var CFG = window.SHELL_CONFIG || {};
   var served = location.host !== '127.0.0.1:8081' && /^http/.test(location.protocol);
-  var BRAIN = (served ? '' : (CFG.brain || 'http://192.168.1.88:8787'));   // preview: same server
+  var BRAIN = (served ? '' : (CFG.brain || 'http://192.168.1.90:8787'));   // preview: same server
   var ROWS = 10;
   var path = '', items = [], sel = 0, top = 0, playing = false, osdTimer = 0, stack = [];
   var v = document.getElementById('v');
@@ -38,7 +38,7 @@
     };
     x.onerror = x.ontimeout = function () {
       items = []; draw();
-      msg('Can’t reach the PC helper at ' + esc(BRAIN || location.host) + '.<br>On the PC run: python brain\\server.py --host 192.168.1.88 --media &lt;folder&gt;');
+      msg('Can’t reach the helper at ' + esc(BRAIN || location.host) + '.<br>It runs on the Linux machine (scripts/linux/install-brain.sh).');
     };
     x.send();
   }

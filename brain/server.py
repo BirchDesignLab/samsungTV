@@ -2,6 +2,7 @@
 the DNS filter's block count, and opens apps on the TV when asked.
 
     python brain/server.py [--host 127.0.0.1] [--port 8787] [--tv 192.168.1.77]
+    python brain/server.py --pair        # once per machine: TV shows Allow
                            [--media D:/Videos]
 
 --media is the one folder whose videos the TV's Media page may list and play
@@ -199,9 +200,18 @@ if __name__ == "__main__":
     ap.add_argument("--port", type=int, default=8787)
     ap.add_argument("--tv", default=TV_IP)
     ap.add_argument("--media", default=str(MEDIA), help="folder of videos the TV may play")
+    ap.add_argument("--feed", action="store_true", help="also refresh the TV's picks feed (old, no longer shown)")
+    ap.add_argument("--pair", action="store_true", help="pair with the TV (press Allow on it), save the token, exit")
     a = ap.parse_args()
     TV_IP = a.tv
     MEDIA = Path(a.media)
-    threading.Thread(target=refresher, daemon=True).start()
+    if a.pair:
+        from feed import TV
+        print("Connecting to the TV: press ALLOW on its screen if it asks (60 s)...", flush=True)
+        TV(TV_IP).close()
+        print("paired; token saved in secrets/tv-token.txt")
+        sys.exit(0)
+    if a.feed:
+        threading.Thread(target=refresher, daemon=True).start()
     print(f"brain on http://{a.host}:{a.port}  (TV {TV_IP}, media {MEDIA})", flush=True)
     ThreadingHTTPServer((a.host, a.port), Handler).serve_forever()

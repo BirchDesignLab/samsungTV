@@ -137,7 +137,13 @@
       }
       for (j = 0; j < (app.tizenIds || []).length; j++) tries.push(['svc', 'GET', 'http://127.0.0.1:8788/launch?id=' + encodeURIComponent(app.tizenIds[j])]);
       (function tryNext(i) {
-        if (i >= tries.length) return toast("Couldn't open " + app.name + ' [' + log.join(' ') + ']');
+        if (i >= tries.length) {
+          // Built-ins like TV Plus are unknown to the REST API: the helper on the
+          // LAN can open them through the remote-control channel.
+          return post('/api/launch', { id: app.id, tizenId: (app.tizenIds || [])[0] || '', payload: '' }, function (res) {
+            if (!res || !res.ok) toast("Couldn't open " + app.name + ' [' + log.join(' ') + (res ? ' brain:no' : ' brain:off') + ']');
+          });
+        }
         var x = new XMLHttpRequest(), done = false;
         function fail(why) { if (done) return; done = true; log.push(tries[i][0] + ':' + why); tryNext(i + 1); }
         x.open(tries[i][1], tries[i][2]);
