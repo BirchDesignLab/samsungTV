@@ -28,6 +28,24 @@
   function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
   function clamp(n, lo, hi) { return n < lo ? lo : n > hi ? hi : n; }
+  // TizenBrew autolaunch: open Home as soon as TizenBrew starts. Its service
+  // takes settings over a local websocket (event 10 = ModuleAction). Turned on
+  // once on first run; Down on the dock toggles it. Escape hatch: press Up
+  // while TizenBrew is loading and it skips the autolaunch.
+  var BREW_MODULE = 'gh/BirchDesignLab/samsungTV@main', AUTO_KEY = 'brew.autolaunch';
+  function setAutolaunch(on, cb) {
+    var ws, done = false;
+    function fin(ok) { if (done) return; done = true; if (ok) save(AUTO_KEY, on ? 1 : 0); try { ws.close(); } catch (e) {} if (cb) cb(ok); }
+    try {
+      ws = new WebSocket('ws://127.0.0.1:8081');
+      ws.onopen = function () {
+        ws.send(JSON.stringify({ type: 10, payload: { action: 'autolaunch', module: on ? BREW_MODULE : '' } }));
+        setTimeout(function () { fin(true); }, 400);
+      };
+      ws.onerror = function () { fin(false); };
+      setTimeout(function () { fin(false); }, 4000);
+    } catch (e) { fin(false); }
+  }
   function request(url, cb) {
     var x = new XMLHttpRequest(), done = false;
     function finish(v) { if (!done) { done = true; cb(v); } }
@@ -168,6 +186,12 @@
       if (key === 'left') state.app = clamp(state.app - 1, 0, n - 1);
       else if (key === 'right') state.app = clamp(state.app + 1, 0, n - 1);
       else if (key === 'up' || (key === 'ok' && !n)) openEdit();
+      else if (key === 'down' && inBrew) {
+        var turnOn = !load(AUTO_KEY);
+        setAutolaunch(turnOn, function (ok) {
+          toast(!ok ? "Couldn't change autolaunch" : turnOn ? 'Home opens when TizenBrew starts' : 'Autolaunch off');
+        });
+      }
       else if (key === 'ok') launch(shownApps()[state.app]);
       return;
     }
@@ -301,6 +325,9 @@
   });
 
   fit(); Sky.init(); tick(); sky(); buildDock(); buildEdit(); paint(); refresh();
+  if (inBrew && load(AUTO_KEY) === null) {
+    setAutolaunch(true, function (ok) { if (ok) toast('Home now opens when TizenBrew starts (Down turns this off)'); });
+  }
   setInterval(tick, 5000);
   setInterval(sky, 60 * 1000);
   setInterval(refresh, 10 * 60 * 1000);
