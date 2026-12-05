@@ -3,6 +3,7 @@ the DNS filter's block count, and opens apps on the TV when asked.
 
     python brain/server.py [--host 127.0.0.1] [--port 8787] [--tv 192.168.1.77]
     python brain/server.py --pair        # once per machine: TV shows Allow
+    python brain/server.py --watch       # also open Home when the TV turns on
                            [--media D:/Videos]
 
 --media is the one folder whose videos the TV's Media page may list and play
@@ -74,6 +75,40 @@ def refresher():
         except Exception as e:
             print(f"feed refresh skipped: {type(e).__name__}: {e}", flush=True)
         time.sleep(REFRESH_SECONDS)
+
+
+def tv_power():
+    """'on', 'standby' or None (no answer: off or deep standby)."""
+    try:
+        with urllib.request.urlopen(f"http://{TV_IP}:8001/api/v2/", timeout=2) as r:
+            return json.loads(r.read()).get("device", {}).get("PowerState") or "on"
+    except Exception:
+        return None
+
+
+def watcher(app_id):
+    """When the TV comes on, open app_id (TizenBrew, which autolaunches Home).
+
+    Only on a transition to 'on': a TV that is already on when the helper
+    starts is left alone, and so is whatever the owner opens afterwards.
+    """
+    prev = tv_power()
+    print(f"watch: TV is {prev or 'off'}; will open {app_id} when it turns on", flush=True)
+    while True:
+        time.sleep(3)
+        cur = tv_power()
+        if cur == "on" and prev != "on":
+            time.sleep(6)  # let the TV finish waking before asking for an app
+            for attempt in range(6):
+                try:
+                    req = urllib.request.Request(f"http://{TV_IP}:8001/api/v2/applications/{app_id}", method="POST")
+                    with urllib.request.urlopen(req, timeout=10) as r:
+                        print(f"watch: TV on, opened {app_id} (HTTP {r.status})", flush=True)
+                    break
+                except Exception as e:
+                    print(f"watch: open attempt {attempt + 1} failed: {type(e).__name__}: {e}", flush=True)
+                    time.sleep(4)
+        prev = cur
 
 
 def launch(store_id, tizen_id, payload):
@@ -201,6 +236,8 @@ if __name__ == "__main__":
     ap.add_argument("--tv", default=TV_IP)
     ap.add_argument("--media", default=str(MEDIA), help="folder of videos the TV may play")
     ap.add_argument("--feed", action="store_true", help="also refresh the TV's picks feed (old, no longer shown)")
+    ap.add_argument("--watch", nargs="?", const="xvvl3S1bvH.TizenBrewStandalone", default="",
+                    help="open this app when the TV turns on (default: TizenBrew, which autolaunches Home)")
     ap.add_argument("--pair", action="store_true", help="pair with the TV (press Allow on it), save the token, exit")
     a = ap.parse_args()
     TV_IP = a.tv
@@ -211,6 +248,8 @@ if __name__ == "__main__":
         TV(TV_IP).close()
         print("paired; token saved in secrets/tv-token.txt")
         sys.exit(0)
+    if a.watch:
+        threading.Thread(target=watcher, args=(a.watch,), daemon=True).start()
     if a.feed:
         threading.Thread(target=refresher, daemon=True).start()
     print(f"brain on http://{a.host}:{a.port}  (TV {TV_IP}, media {MEDIA})", flush=True)

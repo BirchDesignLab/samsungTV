@@ -10,7 +10,8 @@
 # What it does:
 #   1. python venv in ~/.local/share/samsungtv-brain with websocket-client
 #   2. ~/.config/systemd/user/samsungtv-brain.service running
-#        brain/server.py --host 0.0.0.0 --port 8787 --tv TV_IP --media MEDIA_DIR
+#        brain/server.py --host 0.0.0.0 --port 8787 --tv TV_IP --media MEDIA_DIR --watch
+#      (--watch: when the TV turns on, open TizenBrew, which autolaunches Home)
 #      from this checkout (git pull + restart the service to update)
 #   3. enables and starts it
 # The helper has no login: anyone on the LAN can list and stream MEDIA_DIR and
@@ -37,7 +38,7 @@ After=network-online.target
 
 [Service]
 WorkingDirectory=$REPO
-ExecStart=$VENV/bin/python $REPO/brain/server.py --host 0.0.0.0 --port 8787 --tv $TV --media "$MEDIA"
+ExecStart=$VENV/bin/python $REPO/brain/server.py --host 0.0.0.0 --port 8787 --tv $TV --media "$MEDIA" --watch
 Restart=on-failure
 RestartSec=5
 
