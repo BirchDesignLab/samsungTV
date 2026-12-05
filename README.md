@@ -11,6 +11,15 @@ Status (2026-11-16): baseline snapshot taken, four paths proposed, root research
 - AdGuard service restart-on-boot fix: unproven until this PC reboots once and the service comes back.
 - Gateway: reserve 192.168.1.88 for this PC (owner; needs the access code).
 
+## Where things run (2026-12-05)
+
+Everything the TV needs while it is on runs on the always-on Linux machine (192.168.1.90), not on this PC:
+
+- DNS filter: AdGuard Home in `/opt/AdGuardHome` (`scripts/linux/install-adguard.sh`, needs sudo), answering on 192.168.1.90:53 for the TV only. TV DNS = 192.168.1.90. The Path A section below describes the earlier PC install; its Windows service is to be removed with `scripts\adguard\uninstall-service.ps1` (elevated).
+- Helper: `brain/server.py` as systemd user service `samsungtv-brain` on port 8787 (`scripts/linux/install-brain.sh`): media, TV Plus launch, block count.
+
+Update either: on that machine `git pull` in `~/samsungTV`, then `systemctl --user restart samsungtv-brain`.
+
 ## TizenBrew module (2026-12-05, rough-in)
 
 This repo is itself a TizenBrew app module: root `package.json`, added on the TV as GitHub module `BirchDesignLab/samsungTV@main`. TizenBrew only loads modules from public npm/GitHub through jsDelivr, so the TV sees a change only after a push (and the CDN may lag a branch; purge with `https://purge.jsdelivr.net/gh/BirchDesignLab/samsungTV@main/<path>`). The TV's Host PC IP is `127.0.0.1` for TizenBrew, so the sdb/deploy/inspect scripts do not work until it is set back.
