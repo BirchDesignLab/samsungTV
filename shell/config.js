@@ -17,7 +17,7 @@ window.SHELL_CONFIG = {
   // Source: backup/2026-11-16/sdb-applist.txt and apps-installed.json.
   apps: [
     { id: 'tvplus', name: 'Samsung TV Plus', short: 'TV Plus', icon: 'icons/tvplus.svg', rgb: '123,92,255',
-      tizenIds: ['com.samsung.tv.tvPlusDeeplinker', 'com.samsung.tv.tvplus', 'org.tizen.tv-viewer'] },
+      tizenIds: ['org.tizen.tv-viewer'] },   // the live-TV viewer; the two tvplus ids accept a launch but show nothing (tested 2026-12-05)
     { id: '111299001912', name: 'YouTube', rgb: '255,31,61', icon: 'icons/111299001912.png', tizenIds: ['9Ur5IzDKqV.TizenYouTube'] },
     { id: '3201512006785', name: 'Prime Video', rgb: '26,140,255', icon: 'icons/3201512006785.png', tizenIds: ['evKhCgZelL.AmazonIgnitionLauncher2'] },
     { id: '3201907018807', name: 'Netflix', rgb: '229,9,20', icon: 'icons/3201907018807.png', tizenIds: ['org.tizen.netflix-app'] },
