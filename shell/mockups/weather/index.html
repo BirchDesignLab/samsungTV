@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gulf weather: layout options</title>
+<!-- Mockups for the weather screen (2026-12-05). ?v=a|b|c picks the layout.
+     Live data: Open-Meteo (forecast + marine), NWS radar loop, NHC outlook.
+     Placeholder location (Biloxi), same as shell/config.js. -->
+<style>
+html, body { margin: 0; background: #000; }
+body { width: 1920px; height: 1080px; overflow: hidden; font-family: "Segoe UI", "SamsungOne", Helvetica, Arial, sans-serif; color: #eef3fa; }
+#stage { position: relative; width: 1920px; height: 1080px; background: linear-gradient(#0a1830 0%, #173356 46%, #3d5878 72%, #0d2238 72.2%, #071422 100%); }
+.p { position: absolute; background: rgba(8, 18, 34, .72); border: 1px solid rgba(255,255,255,.10); border-radius: 22px; overflow: hidden; }
+.h { font-size: 22px; letter-spacing: 4px; text-transform: uppercase; color: #8fb0d6; margin: 26px 32px 0; }
+.big { font-weight: 200; line-height: 1; }
+.dim { color: #9fb4cf; }
+.row { display: flex; }
+.day { flex: 1; text-align: center; }
+.day b { display: block; font-weight: 400; font-size: 24px; color: #9fb4cf; }
+.day i { display: block; font-style: normal; font-size: 30px; margin-top: 6px; }
+.day s { display: block; text-decoration: none; font-size: 22px; color: #7f97b5; }
+.day em { display: block; font-style: normal; font-size: 20px; color: #6fb7ff; height: 24px; }
+.ic { width: 54px; height: 54px; display: block; margin: 8px auto 0; }
+.radar { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #0b1524 center / cover no-repeat; }
+.tag { position: absolute; left: 28px; top: 24px; font-size: 22px; letter-spacing: 4px; text-transform: uppercase; background: rgba(8,18,34,.8); padding: 8px 16px; border-radius: 10px; color: #cfe0f5; }
+.kv { display: flex; justify-content: space-between; font-size: 28px; padding: 9px 32px; }
+.kv span:first-child { color: #9fb4cf; }
+.tabs { position: absolute; left: 0; right: 0; top: 40px; text-align: center; font-size: 26px; letter-spacing: 5px; text-transform: uppercase; color: #7f97b5; }
+.tabs span { margin: 0 34px; padding-bottom: 10px; }
+.tabs .on { color: #fff; border-bottom: 3px solid #ffd27a; }
+.clock { position: absolute; right: 60px; top: 34px; font-size: 40px; font-weight: 200; }
+.alert { position: absolute; left: 60px; right: 60px; bottom: 34px; height: 56px; line-height: 56px; border-radius: 14px; background: rgba(255,170,60,.16); border: 1px solid rgba(255,190,90,.5); color: #ffd9a0; font-size: 24px; padding: 0 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+svg text { font-family: inherit; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+(function () {
+  var LAT = 30.3944, LON = -88.9014, PLACE = 'Biloxi, MS';
+  var RADAR = 'https://radar.weather.gov/ridge/standard/KHDC_loop.gif';
+  var TROPICS = 'https://www.nhc.noaa.gov/xgtwo/two_atl_7d0.png';
+  var v = (/[?&]v=(\w)/.exec(location.search) || [0, 'a'])[1];
+  var stage = document.getElementById('stage');
+  function get(url, cb) { var x = new XMLHttpRequest(); x.open('GET', url); x.onload = function () { try { cb(JSON.parse(x.responseText)); } catch (e) { cb(null); } }; x.onerror = function () { cb(null); }; x.send(); }
+  function kind(c) { return c >= 95 ? 'storm' : c >= 51 ? 'rain' : c >= 45 ? 'fog' : c >= 3 ? 'cloud' : c >= 1 ? 'partly' : 'sun'; }
+  var WORD = { sun: 'Clear', partly: 'Partly cloudy', cloud: 'Cloudy', fog: 'Fog', rain: 'Rain', storm: 'Thunderstorms' };
+  function icon(k) {
+    var sun = '<circle cx="27" cy="27" r="11" fill="#ffd27a"/>', cl = '<path d="M14 40h26a9 9 0 0 0 0-18 13 13 0 0 0-25 3 8 8 0 0 0-1 15z" fill="#c9d6e8"/>';
+    var g = k === 'sun' ? sun : k === 'partly' ? '<circle cx="36" cy="18" r="9" fill="#ffd27a"/>' + cl : k === 'fog' ? '<path d="M8 20h38M8 29h38M8 38h38" stroke="#c9d6e8" stroke-width="4" stroke-linecap="round"/>' :
+      k === 'rain' ? cl + '<path d="M19 45l-3 7M28 45l-3 7M37 45l-3 7" stroke="#6fb7ff" stroke-width="3" stroke-linecap="round"/>' :
+      k === 'storm' ? cl + '<path d="M29 40l-7 9h6l-3 8 9-11h-6z" fill="#ffd27a"/>' : cl;
+    return '<svg class="ic" viewBox="0 0 54 54">' + g + '</svg>';
+  }
+  function compass(d) { return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(d / 45) % 8]; }
+  function hhmm(iso) { var h = +iso.substr(11, 2), m = iso.substr(14, 2); return ((h + 11) % 12 + 1) + ':' + m + (h < 12 ? ' am' : ' pm'); }
+  function days(d, n) {
+    var s = '<div class="row">', i, nm = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    for (i = 0; i < n; i++) {
+      var p = d.precipitation_probability_max[i];
+      s += '<div class="day"><b>' + (i ? nm[new Date(d.time[i] + 'T12:00').getDay()] : 'Today') + '</b>' + icon(kind(d.weather_code[i])) +
+        '<i>' + Math.round(d.temperature_2m_max[i]) + '°</i><s>' + Math.round(d.temperature_2m_min[i]) + '°</s><em>' + (p >= 20 ? p + '%' : '') + '</em></div>';
+    }
+    return s + '</div>';
+  }
+  // Tide curve from hourly sea level (ft), next 24 h, with the hi/lo points labelled.
+  function tide(m, w, h) {
+    var t = m.hourly.time, y = m.hourly.sea_level_height_msl, now = m.current.time.substr(0, 13), a = 0, i;
+    for (i = 0; i < t.length; i++) if (t[i].substr(0, 13) === now) { a = i; break; }
+    var seg = y.slice(a, a + 25), lo = Math.min.apply(0, seg), hi = Math.max.apply(0, seg), pts = [], lab = '';
+    function X(i) { return 20 + i * (w - 40) / 24; } function Y(val) { return h - 62 - (val - lo) / ((hi - lo) || 1) * (h - 112); }
+    for (i = 0; i < seg.length; i++) pts.push(X(i).toFixed(0) + ',' + Y(seg[i]).toFixed(0));
+    for (i = 1; i < seg.length - 1; i++) {
+      var up = seg[i] > seg[i - 1] && seg[i] >= seg[i + 1], dn = seg[i] < seg[i - 1] && seg[i] <= seg[i + 1];
+      if (up || dn) lab += '<circle cx="' + X(i) + '" cy="' + Y(seg[i]) + '" r="6" fill="#ffd27a"/><text x="' + X(i) + '" y="' + (Y(seg[i]) + (up ? -16 : 32)) + '" text-anchor="middle" font-size="22" fill="#eef3fa">' +
+        (up ? 'High ' : 'Low ') + hhmm(t[a + i]) + '</text>';
+    }
+    return '<svg width="' + w + '" height="' + h + '"><polygon points="20,' + (h - 30) + ' ' + pts.join(' ') + ' ' + (w - 20) + ',' + (h - 30) + '" fill="rgba(111,183,255,.18)"/>' +
+      '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#6fb7ff" stroke-width="3"/>' + lab + '</svg>';
+  }
+  function hours(f, w, h) {   // next 12 h temperature line + rain chance bars
+    var t = f.hourly.time, now = f.current.time.substr(0, 13), a = 0, i, s = '';
+    for (i = 0; i < t.length; i++) if (t[i].substr(0, 13) === now) { a = i; break; }
+    var T = f.hourly.temperature_2m.slice(a, a + 13), P = f.hourly.precipitation_probability.slice(a, a + 13), lo = Math.min.apply(0, T), hi = Math.max.apply(0, T), pts = [];
+    for (i = 0; i < 13; i++) {
+      var x = 40 + i * (w - 80) / 12, y = 50 + (1 - (T[i] - lo) / ((hi - lo) || 1)) * (h - 150);
+      pts.push(x.toFixed(0) + ',' + y.toFixed(0));
+      s += '<rect x="' + (x - 14) + '" y="' + (h - 40 - P[i] * .6) + '" width="28" height="' + (P[i] * .6) + '" fill="rgba(111,183,255,.35)"/>';
+      if (i % 2 === 0) s += '<text x="' + x + '" y="' + (y - 22) + '" text-anchor="middle" font-size="24" fill="#eef3fa">' + Math.round(T[i]) + '°</text><text x="' + x + '" y="' + (h - 8) + '" text-anchor="middle" font-size="20" fill="#7f97b5">' + hhmm(t[a + i]).replace(':00', '') + '</text>';
+    }
+    return '<svg width="' + w + '" height="' + h + '">' + s + '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#ffd27a" stroke-width="3"/></svg>';
+  }
+  function now(f, size) {
+    var c = f.current, k = kind(c.weather_code);
+    return '<div class="big" style="font-size:' + size + 'px">' + Math.round(c.temperature_2m) + '°</div>' +
+      '<div style="font-size:' + Math.round(size / 4.6) + 'px;margin-top:10px">' + WORD[k] + '</div>' +
+      '<div class="dim" style="font-size:' + Math.round(size / 6.5) + 'px;margin-top:6px">Feels ' + Math.round(c.apparent_temperature) + '° · Wind ' + compass(c.wind_direction_10m) + ' ' + Math.round(c.wind_speed_10m) + ' mph</div>';
+  }
+  function marine(f, m) {
+    var c = f.current, d = f.daily;
+    return '<div class="kv"><span>Water</span><span>' + Math.round(m.current.sea_surface_temperature) + '°F</span></div>' +
+      '<div class="kv"><span>Waves</span><span>' + m.current.wave_height.toFixed(1) + ' ft</span></div>' +
+      '<div class="kv"><span>Wind</span><span>' + compass(c.wind_direction_10m) + ' ' + Math.round(c.wind_speed_10m) + ', gusts ' + Math.round(c.wind_gusts_10m) + '</span></div>' +
+      '<div class="kv"><span>Sun</span><span>' + hhmm(d.sunrise[0]) + ' – ' + hhmm(d.sunset[0]) + '</span></div>';
+  }
+  var clock = (function () { var d = new Date(), h = d.getHours(), m = d.getMinutes(); return ((h + 11) % 12 + 1) + ':' + (m < 10 ? '0' : '') + m; })();
+  var ALERT = '<div class="alert">⚠ &nbsp;Alerts from the National Weather Service show here only when one is active (example: Small Craft Advisory until 6 pm)</div>';
+
+  var A = function (f, m) {   // Radar wall
+    return '<div class="p" style="left:40px;top:40px;width:1250px;height:1000px"><div class="radar" style="background-image:url(' + RADAR + ')"></div><div class="tag">Live radar</div></div>' +
+      '<div class="p" style="left:1320px;top:40px;width:560px;height:330px;padding:30px 36px;box-sizing:border-box"><div class="dim" style="font-size:24px;letter-spacing:4px;text-transform:uppercase">' + PLACE + ' · ' + clock + '</div><div style="margin-top:14px">' + now(f, 150) + '</div></div>' +
+      '<div class="p" style="left:1320px;top:390px;width:560px;height:250px"><div style="margin-top:22px">' + days(f.daily, 5) + '</div></div>' +
+      '<div class="p" style="left:1320px;top:660px;width:560px;height:380px"><div class="h">Tide · next 24 h</div>' + tide(m, 560, 230) + '<div class="kv" style="font-size:24px;margin-top:8px"><span>Water ' + Math.round(m.current.sea_surface_temperature) + '°F</span><span>Waves ' + m.current.wave_height.toFixed(1) + ' ft</span></div></div>';
+  };
+  var B = function (f, m) {   // Pages
+    return '<div class="tabs"><span class="on">Now</span><span>Radar</span><span>Tropics</span><span>Marine</span></div><div class="clock">' + clock + '</div>' +
+      '<div style="position:absolute;left:120px;top:170px">' + '<div class="dim" style="font-size:28px;letter-spacing:5px;text-transform:uppercase">' + PLACE + '</div>' + now(f, 240) + '</div>' +
+      '<div style="position:absolute;left:820px;top:190px">' + hours(f, 1000, 380) + '</div>' +
+      '<div class="p" style="left:120px;top:650px;width:1680px;height:270px"><div style="margin-top:26px">' + days(f.daily, 7) + '</div></div>' + ALERT;
+  };
+  var C = function (f, m) {   // Coast board 2x2
+    return '<div class="p" style="left:40px;top:40px;width:910px;height:490px"><div class="h">' + PLACE + ' · ' + clock + '</div><div style="position:absolute;left:36px;top:76px">' + now(f, 120) + '</div><div style="position:absolute;left:0;right:0;bottom:10px">' + days(f.daily, 6) + '</div></div>' +
+      '<div class="p" style="left:970px;top:40px;width:910px;height:490px"><div class="radar" style="background-image:url(' + RADAR + ')"></div><div class="tag">Live radar</div></div>' +
+      '<div class="p" style="left:40px;top:550px;width:910px;height:490px"><div class="radar" style="background-image:url(' + TROPICS + ');background-size:contain"></div></div>' +
+      '<div class="p" style="left:970px;top:550px;width:910px;height:490px"><div class="h">Marine</div><div style="position:absolute;left:0;top:70px;width:500px">' + marine(f, m) + '</div><div style="position:absolute;left:0;bottom:10px">' + tide(m, 910, 190) + '</div></div>';
+  };
+
+  get('https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON + '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=7', function (f) {
+    get('https://marine-api.open-meteo.com/v1/marine?latitude=30.3&longitude=' + LON + '&current=wave_height,sea_surface_temperature&hourly=sea_level_height_msl&length_unit=imperial&temperature_unit=fahrenheit&timezone=auto&forecast_days=3', function (m) {
+      if (!f || !m) { stage.innerHTML = '<p style="padding:60px;font-size:40px">No data</p>'; return; }
+      stage.innerHTML = (v === 'b' ? B : v === 'c' ? C : A)(f, m);
+      document.title = 'ready';
+    });
+  });
+})();
+</script>
+</body>
+</html>
