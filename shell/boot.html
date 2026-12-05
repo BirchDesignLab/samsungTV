@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home</title>
+<style>html, body { margin: 0; height: 100%; background: #0a1830; }</style>
+</head>
+<body>
+<script>
+// Entry page of the TizenBrew module (package.json "appPath"). Keep it tiny and
+// stable: jsDelivr can serve a stale copy of a *branch* for hours, but a URL
+// pinned to a commit is exact and available at once. So: ask GitHub for the
+// newest commit on main, then reopen Home through TizenBrew's proxy pinned to
+// that commit (same origin, so settings saved on the TV carry over).
+// No answer (offline, rate limit): use the last commit that worked, else the
+// branch copy next to this file. ES5 only.
+(function () {
+  var REPO = 'BirchDesignLab/samsungTV', KEY = 'boot.sha';
+  var inBrew = location.host === '127.0.0.1:8081';
+  function go(sha) {
+    if (!inBrew || !sha) { location.replace('index.html'); return; }
+    location.replace('http://127.0.0.1:8081/module/' + encodeURIComponent('gh/' + REPO + '@' + sha) + '/shell/index.html');
+  }
+  var saved = null, done = false;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (!inBrew) return go(null);
+  function finish(sha) {
+    if (done) return;
+    done = true;
+    if (sha) { try { localStorage.setItem(KEY, sha); } catch (e) {} }
+    go(sha || saved);
+  }
+  var x = new XMLHttpRequest();
+  x.open('GET', 'https://api.github.com/repos/' + REPO + '/commits/main');
+  x.setRequestHeader('Accept', 'application/vnd.github.sha');
+  x.timeout = 4000;
+  x.onload = function () { var t = (x.responseText || '').replace(/\s/g, ''); finish(/^[0-9a-f]{40}$/.test(t) ? t : null); };
+  x.onerror = x.ontimeout = function () { finish(null); };
+  x.send();
+})();
+</script>
+</body>
+</html>
