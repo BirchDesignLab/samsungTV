@@ -18,7 +18,8 @@ window.SHELL_CONFIG = {
   apps: [
     { id: 'tvplus', name: 'Samsung TV Plus', short: 'TV Plus', icon: 'icons/tvplus.svg', rgb: '123,92,255',
       tizenIds: ['org.tizen.tv-viewer'] },   // the live-TV viewer; the two tvplus ids accept a launch but show nothing (tested 2026-12-05)
-    { id: '111299001912', name: 'YouTube', rgb: '255,31,61', icon: 'icons/111299001912.png', tizenIds: ['9Ur5IzDKqV.TizenYouTube'] },
+    // brew = inside TizenBrew, open this module instead (TizenTube: YouTube without ads); the stock app is the fallback.
+    { id: '111299001912', name: 'YouTube', rgb: '255,31,61', icon: 'icons/111299001912.png', tizenIds: ['9Ur5IzDKqV.TizenYouTube'], brew: 'npm/@foxreis/tizentube' },
     { id: '3201512006785', name: 'Prime Video', rgb: '26,140,255', icon: 'icons/3201512006785.png', tizenIds: ['evKhCgZelL.AmazonIgnitionLauncher2'] },
     { id: '3201907018807', name: 'Netflix', rgb: '229,9,20', icon: 'icons/3201907018807.png', tizenIds: ['org.tizen.netflix-app'] },
     { id: '3201606009684', name: 'Spotify', rgb: '30,215,96', icon: 'icons/3201606009684.png', tizenIds: ['rJeHak5zRg.Spotify'] },

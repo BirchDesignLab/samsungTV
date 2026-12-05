@@ -46,6 +46,30 @@
       setTimeout(function () { fin(false); }, 4000);
     } catch (e) { fin(false); }
   }
+  // Open another TizenBrew module (e.g. TizenTube) the way TizenBrew's own menu
+  // does: ask its service for the module list (event 4), tell it which module
+  // is starting (event 5, so it injects that module's script), then go to the
+  // module's page. fail() runs if TizenBrew does not answer or lacks the module.
+  function brewLaunch(fullName, fail) {
+    var ws, done = false;
+    function bail() { if (done) return; done = true; try { ws.close(); } catch (e) {} fail(); }
+    try {
+      ws = new WebSocket('ws://127.0.0.1:8081');
+      ws.onopen = function () { ws.send(JSON.stringify({ type: 4 })); };
+      ws.onmessage = function (ev) {
+        var m = null, i, mod = null;
+        try { m = JSON.parse(ev.data); } catch (e) {}
+        if (!m || m.type !== 4 || !m.payload || done) return;
+        for (i = 0; i < m.payload.length; i++) if (m.payload[i].fullName === fullName) mod = m.payload[i];
+        if (!mod || !mod.appPath) return bail();
+        done = true;
+        ws.send(JSON.stringify({ type: 5, payload: mod }));
+        setTimeout(function () { location.href = mod.appPath; }, 500);
+      };
+      ws.onerror = bail;
+      setTimeout(bail, 5000);
+    } catch (e) { bail(); }
+  }
   function request(url, cb) {
     var x = new XMLHttpRequest(), done = false;
     function finish(v) { if (!done) { done = true; cb(v); } }
@@ -141,6 +165,10 @@
       });
     }
     if (app.page) { setTimeout(function () { location.href = app.page; }, 160); return; }
+    if (inBrew && app.brew && !app.noBrew) {
+      // Fall back to the stock app if TizenBrew cannot start the module.
+      return brewLaunch(app.brew, function () { app.noBrew = true; launch(app); app.noBrew = false; });
+    }
     if (inBrew) {
       // The TV's own LAN API opens apps by store id (it allows this origin).
       // Tries the store id, then each tizenId (TV Plus has no store id).
