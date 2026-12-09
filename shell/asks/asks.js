@@ -34,7 +34,7 @@
     $('todayno').textContent = fmt(s.today.blocked);
     $('splitno').style.width = pct(s.today.blocked, s.today.queries) + '%';
     $('splitl').textContent = s.today.queries ? pct(s.today.blocked, s.today.queries) + '% told no today' : 'quiet so far today';
-    $('all').innerHTML = 'Since ' + day(s.all.since) + ', across ' + s.all.days + ' days: <b>' + fmt(s.all.queries) +
+    $('all').innerHTML = !s.all.days ? 'Nothing logged yet. Questions show up here once this TV uses the DNS filter.' : 'Since ' + day(s.all.since) + ', across ' + s.all.days + ' days: <b>' + fmt(s.all.queries) +
       '</b> questions, <em>' + fmt(s.all.blocked) + '</em> told no (' + pct(s.all.blocked, s.all.queries) + '%).';
 
     var max = 1, i, html = '';
