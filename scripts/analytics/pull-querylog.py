@@ -11,6 +11,13 @@ Writes <out>/querylog.ndjson (one trimmed entry per line: time, client, name,
 type, reason, status) and <out>/summary.json, and prints the summary.
 <out> should stay under a gitignored folder: the log is private.
 
+  python scripts/analytics/pull-querylog.py --archive ~/tv-analytics
+
+Archive mode (nightly timer on the Linux machine): merges the pull into
+<archive>/YYYY-MM.ndjson month files, deduplicated, so entries outlive
+AdGuard's retention. summary.json then covers the whole archive. Add older
+logs with --import FILE (an ndjson written by this script).
+
 "Blocked" = reason starts with "Filtered". An "active hour" is a clock hour
 with at least one query from the client.
 """
@@ -47,32 +54,68 @@ def main():
     ap.add_argument("--out", default="tools/analytics/log")
     ap.add_argument("--client", default="192.168.1.77", help="TV address")
     ap.add_argument("--limit", type=int, default=1000)
+    ap.add_argument("--archive", help="merge into month files in this folder")
+    ap.add_argument("--import", dest="imports", action="append", default=[],
+                    help="also merge this ndjson (archive mode only)")
+    ap.add_argument("--no-pull", action="store_true", help="skip the API (archive mode)")
     a = ap.parse_args()
 
-    os.makedirs(a.out, exist_ok=True)
     seen = set()
     rows = []
-    for data in pages(a.base.rstrip("/"), a.limit):
-        for e in data:
-            q = e.get("question") or {}
-            row = {
-                "time": e.get("time"),
-                "client": e.get("client"),
-                "name": q.get("name"),
-                "type": q.get("type"),
-                "reason": e.get("reason"),
-                "status": e.get("status"),
-            }
-            key = (row["time"], row["client"], row["name"], row["type"])
-            if key in seen:
-                continue
+
+    def add(row):
+        key = (row["time"], row["client"], row["name"], row["type"])
+        if key not in seen:
             seen.add(key)
             rows.append(row)
-    rows.sort(key=lambda r: r["time"] or "")
 
-    with open(os.path.join(a.out, "querylog.ndjson"), "w", encoding="utf-8") as f:
+    if not a.no_pull:
+        for data in pages(a.base.rstrip("/"), a.limit):
+            for e in data:
+                q = e.get("question") or {}
+                add({
+                    "time": e.get("time"),
+                    "client": e.get("client"),
+                    "name": q.get("name"),
+                    "type": q.get("type"),
+                    "reason": e.get("reason"),
+                    "status": e.get("status"),
+                })
+
+    if a.archive:
+        out = os.path.expanduser(a.archive)
+        os.makedirs(out, exist_ok=True)
+        for path in a.imports:
+            with open(path, encoding="utf-8") as f:
+                for line in f:
+                    if line.strip():
+                        add(json.loads(line))
+        pulled = len(rows)
+        # Merge with every existing month file (keeps summary whole-archive).
+        for fn in sorted(os.listdir(out)):
+            if len(fn) == 13 and fn.endswith(".ndjson"):
+                with open(os.path.join(out, fn), encoding="utf-8") as f:
+                    for line in f:
+                        if line.strip():
+                            add(json.loads(line))
+        rows.sort(key=lambda r: r["time"] or "")
+        months = collections.defaultdict(list)
         for r in rows:
-            f.write(json.dumps(r) + "\n")
+            months[(r["time"] or "unknown")[:7]].append(r)
+        for month, rs in months.items():
+            path = os.path.join(out, month + ".ndjson")
+            with open(path + ".tmp", "w", encoding="utf-8") as f:
+                for r in rs:
+                    f.write(json.dumps(r) + "\n")
+            os.replace(path + ".tmp", path)
+        print(f"archive: {pulled} pulled/imported, {len(rows)} total in {len(months)} month files")
+    else:
+        out = a.out
+        os.makedirs(out, exist_ok=True)
+        rows.sort(key=lambda r: r["time"] or "")
+        with open(os.path.join(out, "querylog.ndjson"), "w", encoding="utf-8") as f:
+            for r in rows:
+                f.write(json.dumps(r) + "\n")
 
     tv = [r for r in rows if r["client"] == a.client]
     days = collections.OrderedDict()
@@ -119,7 +162,7 @@ def main():
             r["client"] for r in rows if r["client"] != a.client
         ).most_common(10),
     }
-    with open(os.path.join(a.out, "summary.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(out, "summary.json"), "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=1)
     print(json.dumps(summary, indent=1))
 
