@@ -10,3 +10,6 @@ brain/cache/
 /shell/config.local.js
 __pycache__/
 *.pyc
+
+# TV analytics dataset: published only on request
+shell/mockups/analytics/data.js
