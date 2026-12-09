@@ -68,16 +68,32 @@ def open_until_visible(ip, app_id, budget=90):
     log(f"watch: gave up after {opens} opens; app not in front")
 
 
-def watcher(ip, app_id):
-    """Open app_id when the TV turns on. A TV already on at start is left alone."""
+def watcher(ip, app_id, steady=3, cooldown=120):
+    """Open app_id when the TV turns on. A TV already on at start is left alone.
+
+    While booting, the TV's power state flickers (on, gone, on again within a
+    minute). Opening on each flicker re-opened TizenBrew while it was starting
+    its own service, and TizenBrew showed "Launch Service failed" (2026-12-09).
+    So: act only after `steady` "on" reads in a row (3 s apart), and at most
+    once per `cooldown` seconds.
+    """
     prev = power(ip)
     log(f"watch {ip}: TV is {prev or 'off'}; will open {app_id} when it turns on")
+    armed = prev != "on"   # a TV already on at start is left alone
+    run, last_open = 0, float("-inf")
     while True:
         time.sleep(3)
         cur = power(ip)
-        if cur == "on" and prev != "on":
+        if cur != "on":
+            run = 0
+            if time.time() - last_open > cooldown:
+                armed = True
+            continue
+        run += 1
+        if armed and run >= steady and time.time() - last_open > cooldown:
+            armed = False
+            last_open = time.time()
             open_until_visible(ip, app_id)
-        prev = cur
 
 
 class Remote:
