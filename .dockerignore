@@ -1,0 +1,8 @@
+# Only the Companion and Home's files go into the image.
+*
+!companion
+!shell
+shell/config.local.js
+shell/mockups/analytics/data.js
+shell/mockups/**/renders
+**/__pycache__
