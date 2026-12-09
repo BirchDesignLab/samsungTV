@@ -103,7 +103,7 @@ AdGuard Home v0.107.80 on this PC, answering DNS on 192.168.1.88:53 for the LAN.
 
 ## Path D: custom home screen (started 2026-11-16)
 
-Design: "Living Sky", Gulf Coast edition (2026-11-17; replaced "Quiet"). Big sky over flat Gulf water, styled on Biloxi / Ocean Springs: Southern live oaks (generated from their limbs: massive low-forking trunk, wide twisting limbs, low limbs sweeping toward the ground, airy leaf tufts) hung with Spanish moss: one big oak and a fishing pier on the left bank, a smaller oak and the white lighthouse (beam sweeps at night) on the right point, the Biloxi Bay Bridge arch, a shrimp boat and a barrier island on the horizon. Moon drawn in its real phase; a few slow twinkling stars. The sky follows the real time of day (anchored to today's actual sunrise/sunset) and the real weather; clock in the sky, five apps in a dock on the water. No feeds. **Installed on the TV** as the app "Home".
+Design: "Living Sky", Gulf Coast edition (2026-11-17; replaced "Quiet"). Big sky over flat Gulf water, styled on a Gulf Coast bay town: Southern live oaks (generated from their limbs: massive low-forking trunk, wide twisting limbs, low limbs sweeping toward the ground, airy leaf tufts) hung with Spanish moss: one big oak and a fishing pier on the left bank, a smaller oak and the white lighthouse (beam sweeps at night) on the right point, a bay bridge arch, a shrimp boat and a barrier island on the horizon. Moon drawn in its real phase; a few slow twinkling stars. The sky follows the real time of day (anchored to today's actual sunrise/sunset) and the real weather; clock in the sky, five apps in a dock on the water. No feeds. **Installed on the TV** as the app "Home".
 
 | Folder | Contents |
 |---|---|
@@ -138,7 +138,7 @@ Read-only scan of the whole home LAN and of this PC. Start with `netscan/2026-11
 | Script (`scripts/netscan/`) | What it does | Touches |
 |---|---|---|
 | `discover.py` | Finds every device on the /24: ARP sweep, ping, mDNS, SSDP, NetBIOS, WS-Discovery | LAN only, no logins |
-| `gateway-pages.py` | Saves the AT&T gateway's status pages (device list, Wi-Fi, firewall status, log) | GETs only, never sends the access code |
+| `gateway-pages.py` | Saves the ISP gateway's status pages (device list, Wi-Fi, firewall status, log) | GETs only, never sends the access code |
 | `parse-gateway.py` | Turns those pages into `gateway.json` | No |
 | `pc-firewall-rules.ps1` | Exports this PC's inbound allow rules and listening ports | Local, no admin |
 | `pc-exposure.py` | Joins the two: which listening ports the LAN can reach | No |
