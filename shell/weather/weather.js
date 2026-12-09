@@ -6,7 +6,7 @@
 // NWS radar loop images, NHC outlook images. Only the coordinates are sent.
 (function () {
   'use strict';
-  var LOC = (window.SHELL_CONFIG && window.SHELL_CONFIG.location) || { name: 'Corpus Christi, TX', lat: 27.8006, lon: -97.3964 };
+  var LOC = (window.SHELL_CONFIG && window.SHELL_CONFIG.location) || { name: 'New Orleans, LA', lat: 29.9511, lon: -90.0715 };
   var RADARS = [
     { name: 'Local radar', url: 'https://radar.weather.gov/ridge/standard/KHDC_loop.gif' },
     { name: 'Regional radar', url: 'https://radar.weather.gov/ridge/standard/SOUTHMISSVLY_loop.gif' }

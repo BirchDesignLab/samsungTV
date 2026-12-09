@@ -7,10 +7,10 @@ window.SHELL_CONFIG = {
 
   // Weather for the sky comes straight from Open-Meteo (free, no key), so it
   // works even when the PC is off. Only these coordinates are sent.
-  // Placeholder (Corpus Christi, not the real place). The real location lives in config.local.js,
+  // Placeholder (New Orleans, not the real place). The real location lives in config.local.js,
   // which is not in git and is loaded right after this file:
   //   window.SHELL_CONFIG.location = { name: 'Town, ST', lat: 0.0, lon: 0.0 };
-  location: { name: 'Corpus Christi, TX', lat: 27.8006, lon: -97.3964 },
+  location: { name: 'New Orleans, LA', lat: 29.9511, lon: -90.0715 },
 
   // Every app the shell knows how to open. id = Samsung store ID (what the LAN
   // API launches), tizenIds = what an app on the TV launches, tried in order. rgb = glow colour on the dock.
