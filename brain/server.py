@@ -98,17 +98,54 @@ def watcher(app_id):
         time.sleep(3)
         cur = tv_power()
         if cur == "on" and prev != "on":
-            time.sleep(6)  # let the TV finish waking before asking for an app
-            for attempt in range(6):
-                try:
-                    req = urllib.request.Request(f"http://{TV_IP}:8001/api/v2/applications/{app_id}", method="POST")
-                    with urllib.request.urlopen(req, timeout=10) as r:
-                        print(f"watch: TV on, opened {app_id} (HTTP {r.status})", flush=True)
-                    break
-                except Exception as e:
-                    print(f"watch: open attempt {attempt + 1} failed: {type(e).__name__}: {e}", flush=True)
-                    time.sleep(4)
+            open_until_visible(app_id)
         prev = cur
+
+
+def app_visible(app_id):
+    """True/False from the TV's app status, None if the TV won't say."""
+    try:
+        with urllib.request.urlopen(f"http://{TV_IP}:8001/api/v2/applications/{app_id}", timeout=4) as r:
+            v = json.loads(r.read()).get("visible")
+        return None if v is None else bool(v)
+    except Exception:
+        return None
+
+
+def open_until_visible(app_id, budget=90):
+    """Open app_id, then keep checking it is in front.
+
+    At power-on the TV accepts the open (HTTP 200) while still starting up,
+    then its own startup screen takes the front and the app ends up hidden.
+    So re-open until the TV reports it visible and it stays that way.
+    """
+    end = time.time() + budget
+    opens = 0
+    time.sleep(4)
+    while time.time() < end:
+        if tv_power() != "on":
+            print("watch: TV went off again; stop", flush=True)
+            return
+        try:
+            req = urllib.request.Request(f"http://{TV_IP}:8001/api/v2/applications/{app_id}", method="POST")
+            with urllib.request.urlopen(req, timeout=10) as r:
+                opens += 1
+                status = r.status
+        except Exception as e:
+            print(f"watch: open failed: {type(e).__name__}: {e}", flush=True)
+            time.sleep(4)
+            continue
+        # Visible now and still visible a bit later = it won the front.
+        time.sleep(5)
+        v1 = app_visible(app_id)
+        time.sleep(5)
+        v2 = app_visible(app_id)
+        print(f"watch: open #{opens} (HTTP {status}), visible {v1} then {v2}", flush=True)
+        if v1 and v2:
+            return
+        if v1 is None and v2 is None and opens >= 3:
+            return  # TV won't report visibility; three opens is the best we can do
+    print(f"watch: gave up after {opens} opens; app not in front", flush=True)
 
 
 def launch(store_id, tizen_id, payload):
