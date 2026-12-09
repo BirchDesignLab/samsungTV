@@ -93,7 +93,7 @@ def main():
         pulled = len(rows)
         # Merge with every existing month file (keeps summary whole-archive).
         for fn in sorted(os.listdir(out)):
-            if len(fn) == 13 and fn.endswith(".ndjson"):
+            if len(fn) == len("YYYY-MM.ndjson") and fn.endswith(".ndjson"):
                 with open(os.path.join(out, fn), encoding="utf-8") as f:
                     for line in f:
                         if line.strip():
