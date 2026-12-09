@@ -1,0 +1,24 @@
+# docker compose -f companion/compose.yaml up -d --build
+# Host networking: the Companion must reach the TV and the DNS server's API on the LAN.
+# Settings come from the environment or companion/.env (not in git):
+#   COMPANION_DATA  folder with devices.json + the archive   (default ~/tv-analytics)
+#   MEDIA_DIR       videos the TV may play, mounted read-only  (default ./media)
+#   ADGUARD_URL     AdGuard Home API                           (default http://127.0.0.1:3000)
+#   PORT            HTTP port                                  (default 8787)
+services:
+  companion:
+    build:
+      context: ..
+      dockerfile: companion/Dockerfile
+    image: tv-companion:local
+    container_name: tv-companion
+    network_mode: host
+    user: "${UID:-1000}:${GID:-1000}"
+    restart: unless-stopped
+    environment:
+      ADGUARD_URL: ${ADGUARD_URL:-http://127.0.0.1:3000}
+      PORT: ${PORT:-8787}
+      NO_WATCH: ${NO_WATCH:-0}
+    volumes:
+      - ${COMPANION_DATA:-${HOME}/tv-analytics}:/data
+      - ${MEDIA_DIR:-./media}:/media:ro
