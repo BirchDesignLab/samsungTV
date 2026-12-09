@@ -32,6 +32,12 @@
         "shell/mockups/analytics"
       ],
       "port": 8790
+    },
+    {
+      "name": "shell",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8791", "--bind", "127.0.0.1", "--directory", "shell"],
+      "port": 8791
     }
   ]
 }

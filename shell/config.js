@@ -26,7 +26,8 @@ window.SHELL_CONFIG = {
     { id: 'org.tizen.browser', name: 'Internet', rgb: '95,123,247', icon: 'icons/org.tizen.browser.png', tizenIds: ['org.tizen.browser'] },
     // Our own screens: `page` is opened in place (Back returns here).
     { id: 'page:weather', name: 'Weather', rgb: '90,170,255', icon: 'icons/weather.svg', page: 'weather/index.html' },
-    { id: 'page:media', name: 'Media', rgb: '255,140,80', icon: 'icons/media.svg', page: 'media/index.html' }
+    { id: 'page:media', name: 'Media', rgb: '255,140,80', icon: 'icons/media.svg', page: 'media/index.html' },
+    { id: 'page:asks', name: 'Asks', rgb: '255,90,31', icon: 'icons/asks.svg', page: 'asks/index.html' }
     // Dropped 2026-11-16 (owner no longer uses them). To bring one back, add its line here and
     // copy its icon from backup/2026-11-16/icons/:
     //   HBO Max  3202301029760  5b8c3eb16b.BeamCTVDev
@@ -35,5 +36,5 @@ window.SHELL_CONFIG = {
 
   // Shown on first run, in this order. After that the on-screen editor
   // (the + tile) owns the list; it is remembered on the TV.
-  defaultApps: ['tvplus', '111299001912', '3201512006785', '3201907018807', '3201606009684', 'page:weather', 'page:media']
+  defaultApps: ['tvplus', '111299001912', '3201512006785', '3201907018807', '3201606009684', 'page:weather', 'page:media', 'page:asks']
 };

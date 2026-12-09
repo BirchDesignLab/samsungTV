@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080, user-scalable=no">
+<title>What this TV asks</title>
+<!-- "What this TV asks": the TV's own view of the Companion's numbers (M2).
+     Same look as the story page (told / no), lobotomized for a 2019 TV chip:
+     no canvas, no full-screen animation, one small composited ticker.
+     ES5 only (Chromium 63). Data: GET <brain>/api/summary every 60 s.
+     In a browser: asks/index.html?brain=http://<companion>:8787 -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300;6..72,400&family=Geist:wght@400;500&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0E0D0C; --bg-2: #161513; --ink: #F3EFE8; --ink-2: #C9C3B8; --muted: #8C867C; --faint: #5E5951;
+  --line: rgba(243,239,232,.10); --accent: #FF5A1F; --accent-2: #FF9A6B;
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --sans: "Geist", "SamsungOne", "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: "Geist Mono", Consolas, monospace;
+}
+html, body { margin: 0; background: var(--bg); }
+body { width: 1920px; height: 1080px; overflow: hidden; color: var(--ink); font-family: var(--sans); }
+.cap { font-family: var(--mono); font-size: 22px; letter-spacing: 4px; text-transform: uppercase; color: var(--muted); }
+#top { position: absolute; left: 120px; right: 120px; top: 70px; display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; }
+#top b { color: var(--accent); font-weight: 400; }
+
+#hero { position: absolute; left: 120px; top: 170px; width: 900px; }
+#today { font-family: var(--serif); font-weight: 300; font-size: 210px; line-height: .95; letter-spacing: -6px; }
+#todayl { font-family: var(--serif); font-size: 46px; color: var(--ink-2); margin-top: 18px; }
+#todayl em { font-style: normal; color: var(--accent); }
+#split { position: relative; height: 10px; margin-top: 46px; background: rgba(243,239,232,.16); border-radius: 5px; overflow: hidden; }
+#splitno { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--accent); -webkit-transition: width 1.2s ease; transition: width 1.2s ease; }
+#splitl { margin-top: 18px; font-size: 26px; color: var(--muted); }
+#all { position: absolute; left: 120px; top: 760px; width: 900px; font-family: var(--serif); font-size: 40px; line-height: 1.35; color: var(--ink-2); }
+#all b { font-weight: 400; color: var(--ink); }
+#all em { font-style: normal; color: var(--accent); }
+
+#cats { position: absolute; left: 1120px; right: 120px; top: 190px; }
+.cat { margin-bottom: 40px; }
+.cat .h { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; font-size: 28px; color: var(--ink-2); margin-bottom: 12px; }
+.cat .h span:last-child { font-family: var(--mono); font-size: 24px; color: var(--muted); }
+.cat .bar { position: relative; height: 14px; }
+.cat .ok, .cat .no { position: absolute; top: 0; bottom: 0; border-radius: 7px; }
+.cat .ok { background: rgba(243,239,232,.30); }
+.cat .no { background: var(--accent); }
+
+#tick { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; border-top: 1px solid var(--line); overflow: hidden; background: var(--bg-2); }
+#tickin { position: absolute; left: 0; top: 0; height: 120px; line-height: 120px; white-space: nowrap; font-family: var(--mono); font-size: 30px; color: var(--muted); will-change: transform; }
+#tickin span { margin-right: 90px; }
+#tickin s { color: var(--ink-2); text-decoration-color: var(--accent); }
+#tickin i { font-style: normal; color: var(--accent); margin-left: 16px; }
+@-webkit-keyframes run { from { -webkit-transform: translateX(0); } to { -webkit-transform: translateX(-50%); } }
+@keyframes run { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+#msg { position: absolute; left: 0; right: 0; top: 480px; text-align: center; font-family: var(--serif); font-size: 44px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="top"><span class="cap">What this TV asks <b>/</b> <span id="label"></span></span><span class="cap" id="upd"></span></div>
+<div id="hero" style="display:none">
+  <div id="today">0</div>
+  <div id="todayl">questions today. <em id="todayno">0</em> answered with no.</div>
+  <div id="split"><div id="splitno"></div></div>
+  <div id="splitl" class="cap"></div>
+</div>
+<div id="all"></div>
+<div id="cats"></div>
+<div id="tick"><div id="tickin"></div></div>
+<div id="msg">Asking the Companion…</div>
+<script src="../config.js"></script>
+<script src="../config.local.js"></script>
+<script src="asks.js"></script>
+</body>
+</html>
