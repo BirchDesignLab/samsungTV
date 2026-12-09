@@ -1,6 +1,6 @@
-// Living Sky, Gulf Coast edition (Biloxi / Ocean Springs): big sky over flat Gulf
+// Living Sky, Gulf Coast edition: big sky over flat Gulf
 // water, live oaks hung with Spanish moss on both banks, a fishing pier, the white
-// lighthouse on the point, the Biloxi Bay Bridge arch and a shrimp boat on the
+// lighthouse on the point, a bay bridge arch and a shrimp boat on the
 // horizon. The sky follows the real time of day (anchored to today's sunrise/sunset)
 // and the real weather.
 // ES5 for Chromium 63. Sky.render(hour, weather) repaints colours and positions;
@@ -145,7 +145,7 @@
     });
     return { tree: tree, moss: moss };
   }
-  function bridge(x0, x1, peakX) {   // Biloxi Bay Bridge to Ocean Springs: long low deck, high arch over the channel
+  function bridge(x0, x1, peakX) {   // Bay bridge: long low deck, high arch over the channel
     var s = 'M' + x0 + ' ' + (HZ - 4), p = '';
     for (var x = x0; x <= x1; x += 6) {
       var d = Math.abs(x - peakX), y = HZ - 5 - Math.max(0, 1 - d / 120) * 20 - (x - x0) / (x1 - x0) * 1.5;
