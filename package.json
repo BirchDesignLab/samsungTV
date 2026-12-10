@@ -1,7 +1,7 @@
 {
   "name": "samsungtv-home",
   "appName": "Home",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Living Sky home screen for a 2019 Samsung TV, loaded as a TizenBrew app module (gh/BirchDesignLab/samsungTV@main).",
   "packageType": "app",
   "appPath": "shell/boot.html",
