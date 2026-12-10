@@ -39,12 +39,22 @@ def rest_open(ip, app_id, timeout=10):
         return r.status
 
 
-def open_until_visible(ip, app_id, budget=90):
-    """At power-on the TV accepts the open (HTTP 200) while still starting up,
-    then its own startup screen takes the front. Re-open until it stays in front."""
+def open_until_visible(ip, app_id, budget=90, poll=2, steady=3, hidden=5):
+    """Open app_id and keep it in front while the TV finishes starting up.
+
+    Two things hide the app right after an open, and they need opposite handling:
+    - the TV's own startup screen takes the front: open again (TizenBrew is
+      already running, so this just brings it back);
+    - TizenBrew exits and relaunches itself in debug mode (how it injects
+      modules and runs autolaunch). Re-opening during that gap starts a second,
+      non-debug copy that skips autolaunch, leaving TizenBrew's module list on
+      screen instead of Home (2026-12-10).
+    So open once, then poll every `poll` s: done once it is visible `steady`
+    polls in a row; re-open only after `hidden` hidden polls in a row (longer
+    than TizenBrew's relaunch gap).
+    """
     end = time.time() + budget
     opens = 0
-    time.sleep(4)
     while time.time() < end:
         if power(ip) != "on":
             log("watch: TV went off again; stop")
@@ -54,21 +64,27 @@ def open_until_visible(ip, app_id, budget=90):
             opens += 1
         except Exception as e:
             log(f"watch: open failed: {type(e).__name__}: {e}")
-            time.sleep(4)
+            time.sleep(poll * 2)
             continue
-        time.sleep(5)
-        v1 = app_visible(ip, app_id)
-        time.sleep(5)
-        v2 = app_visible(ip, app_id)
-        log(f"watch: open #{opens} (HTTP {status}), visible {v1} then {v2}")
-        if v1 and v2:
-            return
-        if v1 is None and v2 is None and opens >= 3:
+        seen, shown, gone, unknown = [], 0, 0, 0
+        while time.time() < end:
+            time.sleep(poll)
+            v = app_visible(ip, app_id)
+            seen.append("1" if v else "?" if v is None else "0")
+            shown, gone = (shown + 1, 0) if v else (0, gone + 1)
+            unknown = unknown + 1 if v is None else 0
+            if shown >= steady:
+                log(f"watch: open #{opens} (HTTP {status}) in front [{''.join(seen)}]")
+                return
+            if gone >= hidden:
+                break
+        log(f"watch: open #{opens} (HTTP {status}) not in front [{''.join(seen)}]")
+        if unknown >= hidden and opens >= 3:
             return
     log(f"watch: gave up after {opens} opens; app not in front")
 
 
-def watcher(ip, app_id, steady=3, cooldown=120):
+def watcher(ip, app_id, steady=2, cooldown=120):
     """Open app_id when the TV turns on. A TV already on at start is left alone.
 
     While booting, the TV's power state flickers (on, gone, on again within a
