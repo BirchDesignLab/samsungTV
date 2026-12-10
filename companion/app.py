@@ -13,7 +13,8 @@ Every flag has an env twin (COMPANION_DATA, ADGUARD_URL, ...) for Docker.
 <data>/devices.json, one entry per TV:
   {"samsung": {"client": "<TV LAN IP>", "label": "Samsung RU7100 (2019)",
                "watch": "xvvl3S1bvH.TizenBrewStandalone"}}
-"watch" is optional: the app to open when that TV turns on.
+"watch" is optional: the app to open when that TV turns on. "watch_keys" (default
+["KEY_ENTER"]) are pressed if Home doesn't call in after TizenBrew opens; [] disables.
 <data>/categories.override.json (optional) adds or overrides suffix categories.
 <data>/tv-token.txt holds the TV remote token (written on first pairing).
 """
@@ -180,6 +181,7 @@ class Handler(BaseHTTPRequestHandler):
             pass   # the TV seeks by dropping the connection
 
     def do_GET(self):
+        tv.seen(self.client_address[0])
         path, _, query = self.path.partition("?")
         path = urllib.parse.unquote(path)
         q = {k: v[0] for k, v in urllib.parse.parse_qs(query).items()}
@@ -258,6 +260,7 @@ def main():
     if not a.no_watch:
         for slug, dev in S.devices().items():
             if dev.get("watch"):
-                threading.Thread(target=tv.watcher, args=(dev["client"], dev["watch"]), daemon=True).start()
+                threading.Thread(target=tv.watcher, args=(dev["client"], dev["watch"]), daemon=True,
+                                 kwargs={"token_file": S.token, "nudge_keys": dev.get("watch_keys", ["KEY_ENTER"])}).start()
     tv.log(f"companion on http://{a.host}:{a.port}  data {S.data}  dns {a.adguard}  media {S.media}")
     ThreadingHTTPServer((a.host, a.port), Handler).serve_forever()

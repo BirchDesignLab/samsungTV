@@ -14,6 +14,15 @@ def log(msg):
     print(msg, flush=True)
 
 
+# Last time each TV asked the Companion for something (Home calls /api/stats as
+# it loads), so the watcher can tell Home actually came up.
+_seen = {}
+
+
+def seen(ip):
+    _seen[ip] = time.time()
+
+
 def power(ip):
     """'on', 'standby' or None (no answer: off or deep standby)."""
     try:
@@ -75,7 +84,7 @@ def open_until_visible(ip, app_id, budget=90, poll=2, steady=3, hidden=5):
             unknown = unknown + 1 if v is None else 0
             if shown >= steady:
                 log(f"watch: open #{opens} (HTTP {status}) in front [{''.join(seen)}]")
-                return
+                return True
             if gone >= hidden:
                 break
         log(f"watch: open #{opens} (HTTP {status}) not in front [{''.join(seen)}]")
@@ -84,14 +93,44 @@ def open_until_visible(ip, app_id, budget=90, poll=2, steady=3, hidden=5):
     log(f"watch: gave up after {opens} opens; app not in front")
 
 
-def watcher(ip, app_id, steady=2, cooldown=120):
+def nudge(ip, token_file, since, keys, wait=15):
+    """TizenBrew loses its autolaunch after relaunching itself in debug mode
+    (upstream reisxd/TizenBrew#151, open), leaving its module list on screen.
+    If Home hasn't called the Companion within `wait` s of TizenBrew coming to
+    the front, press `keys` (Enter opens the focused module, Home) and check again."""
+    def home_up(t):
+        end = time.time() + t
+        while time.time() < end:
+            if _seen.get(ip, 0) > since:
+                return True
+            time.sleep(1)
+        return False
+    if home_up(wait):
+        log("watch: Home is up")
+        return
+    try:
+        tv = Remote(ip, token_file)
+        try:
+            for k in keys:
+                tv.key(k)
+                time.sleep(0.6)
+        finally:
+            tv.close()
+    except Exception as e:
+        log(f"watch: nudge failed: {type(e).__name__}: {e}")
+        return
+    log(f"watch: Home not up after {wait}s; pressed {' '.join(keys)}: " + ("Home is up" if home_up(10) else "still no Home"))
+
+
+def watcher(ip, app_id, steady=2, cooldown=120, token_file=None, nudge_keys=("KEY_ENTER",)):
     """Open app_id when the TV turns on. A TV already on at start is left alone.
 
     While booting, the TV's power state flickers (on, gone, on again within a
     minute). Opening on each flicker re-opened TizenBrew while it was starting
     its own service, and TizenBrew showed "Launch Service failed" (2026-12-09).
     So: act only after `steady` "on" reads in a row (3 s apart), and at most
-    once per `cooldown` seconds.
+    once per `cooldown` seconds. With a token file, nudge TizenBrew past its
+    module list if Home doesn't come up on its own (see nudge).
     """
     prev = power(ip)
     log(f"watch {ip}: TV is {prev or 'off'}; will open {app_id} when it turns on")
@@ -109,7 +148,8 @@ def watcher(ip, app_id, steady=2, cooldown=120):
         if armed and run >= steady and time.time() - last_open > cooldown:
             armed = False
             last_open = time.time()
-            open_until_visible(ip, app_id)
+            if open_until_visible(ip, app_id) and token_file and nudge_keys:
+                nudge(ip, token_file, last_open, list(nudge_keys))
 
 
 class Remote:
@@ -144,6 +184,10 @@ class Remote:
     def emit(self, event, data):
         self.ws.send(json.dumps({"method": "ms.channel.emit",
                                  "params": {"event": event, "to": "host", "data": data}}))
+
+    def key(self, k):
+        self.ws.send(json.dumps({"method": "ms.remote.control", "params": {
+            "Cmd": "Click", "DataOfCmd": k, "Option": "false", "TypeOfRemote": "SendRemoteKey"}}))
 
     def close(self):
         self.ws.close()
