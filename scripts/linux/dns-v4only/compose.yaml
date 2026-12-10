@@ -1,0 +1,9 @@
+# IPv4-only DNS answers for one TV (the Bravia), so its traffic uses IPv4 and
+# passes through this box's gateway (tv-gateway.sh). See bravia-ipv4-only.sh.
+services:
+  dns-v4only:
+    build: .
+    image: tv-dns-v4only:local
+    container_name: tv-dns-v4only
+    network_mode: host
+    restart: unless-stopped
