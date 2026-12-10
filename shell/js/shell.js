@@ -29,21 +29,30 @@
   function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
   function clamp(n, lo, hi) { return n < lo ? lo : n > hi ? hi : n; }
   // TizenBrew autolaunch: open Home as soon as TizenBrew starts. Its service
-  // takes settings over a local websocket (event 10 = ModuleAction). Turned on
-  // once on first run; Down on the dock toggles it. Escape hatch: press Up
-  // while TizenBrew is loading and it skips the autolaunch.
-  var BREW_MODULE = 'gh/BirchDesignLab/samsungTV@main', AUTO_KEY = 'brew.autolaunch';
+  // takes settings over a local websocket (event 4 = module list, 10 = ModuleAction).
+  // The setting must name the module exactly as it was added on the TV (with or
+  // without @main), so look our module up in the list instead of guessing, and
+  // re-assert it on every start: TizenBrew updates/resets can drop it
+  // (2026-12-10: TV landed on the module list). Down on the dock toggles it;
+  // pressing Up while TizenBrew is loading skips the autolaunch once.
+  var AUTO_KEY = 'brew.autolaunch';
   function setAutolaunch(on, cb) {
     var ws, done = false;
     function fin(ok) { if (done) return; done = true; if (ok) save(AUTO_KEY, on ? 1 : 0); try { ws.close(); } catch (e) {} if (cb) cb(ok); }
     try {
       ws = new WebSocket('ws://127.0.0.1:8081');
-      ws.onopen = function () {
-        ws.send(JSON.stringify({ type: 10, payload: { action: 'autolaunch', module: on ? BREW_MODULE : '' } }));
+      ws.onopen = function () { ws.send(JSON.stringify(on ? { type: 4 } : { type: 10, payload: { action: 'autolaunch', module: '' } })); if (!on) setTimeout(function () { fin(true); }, 400); };
+      ws.onmessage = function (ev) {
+        var m = null, i, name = '';
+        try { m = JSON.parse(ev.data); } catch (e) {}
+        if (!on || !m || m.type !== 4 || !m.payload || done) return;
+        for (i = 0; i < m.payload.length; i++) if (/birchdesignlab\/samsungtv/i.test(m.payload[i].fullName)) name = m.payload[i].fullName;
+        if (!name) return fin(false);
+        ws.send(JSON.stringify({ type: 10, payload: { action: 'autolaunch', module: name } }));
         setTimeout(function () { fin(true); }, 400);
       };
       ws.onerror = function () { fin(false); };
-      setTimeout(function () { fin(false); }, 4000);
+      setTimeout(function () { fin(false); }, 5000);
     } catch (e) { fin(false); }
   }
   // Open another TizenBrew module (e.g. TizenTube) the way TizenBrew's own menu
@@ -353,8 +362,9 @@
   });
 
   fit(); Sky.init(); tick(); sky(); buildDock(); buildEdit(); paint(); refresh();
-  if (inBrew && load(AUTO_KEY) === null) {
-    setAutolaunch(true, function (ok) { if (ok) toast('Home now opens when TizenBrew starts (Down turns this off)'); });
+  if (inBrew && load(AUTO_KEY) !== 0) {
+    var firstRun = load(AUTO_KEY) === null;
+    setAutolaunch(true, function (ok) { if (ok && firstRun) toast('Home now opens when TizenBrew starts (Down turns this off)'); });
   }
   setInterval(tick, 5000);
   setInterval(sky, 60 * 1000);
