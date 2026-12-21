@@ -46,7 +46,7 @@ The light follows local sunrise and sunset. On foggy mornings the bridge almost 
     <td width="50%" valign="top">
       <img src="docs/images/media.webp" alt="A preview frame for Evening Tide and the option to resume at 3 minutes 48 seconds">
       <strong>Media</strong><br>
-      With <em>Evening Tide</em> selected, <strong>OK</strong> resumes at 3:48 and <strong>Play</strong> starts from the beginning.
+      Media opens Jellyfin when available. In the built-in player shown here, <strong>OK</strong> resumes <em>Evening Tide</em> at 3:48 and <strong>Play</strong> starts it over.
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/asks.webp" alt="Asks showing today's DNS requests and blocks alongside all-time categories">
@@ -62,6 +62,6 @@ The light follows local sunrise and sunset. On foggy mornings the bridge almost 
 
 A [Python script](scripts/tv/panoramas.py) draws the trees, clouds and reflections ahead of time, so the TV only needs [five panoramas](shell/sky/). Once a minute, the [sky renderer](shell/js/sky.js) blends up to two of them on a single 1920 × 1080 canvas. CSS keeps the boat, birds and lighthouse beam moving between updates.
 
-The [Linux Companion](companion/) fetches weather, reads AdGuard Home’s DNS log and makes preview frames for a read-only video library. The TV plays the original files and remembers where playback stopped.
+The [Linux Companion](companion/) fetches weather, reads AdGuard Home’s DNS log and opens Jellyfin on the TV. If Jellyfin can’t launch, the [built-in player](docs/home.md#docker-and-media) uses previews from the Companion and streams the original videos from a read-only library.
 
 Home normally loads from GitHub. The [source picker](docs/home.md#switch-home-between-github-and-local) lets the remote switch to a local build on the Companion. If a local screen takes more than 5.5 seconds to open, the published dock comes back for that visit.

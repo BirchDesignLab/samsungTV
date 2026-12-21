@@ -138,6 +138,38 @@ class CompanionTest(unittest.TestCase):
         self.request("/api/weather/unknown", 404)
         self.assertEqual(fetch.call_count, len(weather.MAPS))
 
+    @patch("companion.tv.rest_open", return_value=200)
+    @patch("companion.tv.app_visible", return_value=False)
+    def test_media_launch_is_limited_to_the_media_tv(self, visible, launch):
+        path = "/api/media/launch?device=bravia"
+        app.S.media_device = "samsung"
+        self.request(path, 403, method="POST", Origin="https://example.com")
+        with patch.object(app.Handler, "media_allowed", return_value=False):
+            self.request(path, 403, method="POST")
+        visible.assert_not_called()
+        launch.assert_not_called()
+
+        def opened():
+            return json.loads(self.request(path, method="POST", Origin="http://127.0.0.1:8081")[1])["ok"]
+
+        self.assertTrue(opened())
+        visible.assert_called_once_with("192.0.2.7", "AprZAARz4r.Jellyfin", timeout=1.5)
+        launch.assert_called_once_with("192.0.2.7", "AprZAARz4r.Jellyfin", timeout=2.5)
+        launch.reset_mock()
+        visible.return_value = None
+        self.assertFalse(opened())
+        visible.return_value = True
+        self.assertTrue(opened())
+        launch.assert_not_called()
+        visible.return_value = False
+        for error in (TimeoutError(), http.client.BadStatusLine("invalid")):
+            launch.side_effect = error
+            self.assertFalse(opened())
+        launch.reset_mock()
+        app.S.media_device = ""
+        self.assertFalse(opened())
+        launch.assert_not_called()
+
     def test_library_and_ranges(self):
         listing = self.get("/api/media")
         self.assertEqual(listing["files"], [{"name": "A & B.mp4", "size": 10}])

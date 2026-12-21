@@ -40,7 +40,7 @@ async function run() {
     page.on('pageerror', e=>errors.push(String(e)));
     const origin='http://localhost:8787', brew='http://127.0.0.1:8081';
     const modulePath='/module/gh%2Fexample%2Fhome%40test/shell';
-    let offline=false, nativeOpens=0;
+    let offline=false, nativeOpens=0, mediaOpens=0, jellyfin=false;
     await page.addInitScript(()=>{
       // No TV service (or real sockets) during these tests.
       window.WebSocket = function(){throw new Error('No live service')};
@@ -75,7 +75,12 @@ async function run() {
       if (p.startsWith('/preview/')) return route.abort();
       if (p==='/api/devices') return route.fulfill({json:devices});
       if (p==='/api/summary') return route.fulfill({headers:{'Access-Control-Allow-Origin':brew},json:summary(url.searchParams.get('device')||'samsung')});
-      if (p==='/api/media') return route.fulfill({json:url.searchParams.get('path')?media:{path:'',dirs:['Short films'],files:[]}});
+      if (p==='/api/media/launch' && route.request().method()==='POST') {
+        mediaOpens++;
+        return route.fulfill({headers:{'Access-Control-Allow-Origin':brew},json:{ok:jellyfin}});
+      }
+      if (p==='/api/media') return route.fulfill({headers:{'Access-Control-Allow-Origin':brew},
+        json:url.searchParams.get('path')?media:{path:'',dirs:['Short films'],files:[]}});
       if (p.startsWith('/stream/') && fs.existsSync(clip)) {
         const bytes = fs.readFileSync(clip);
         const m = /bytes=(\d+)-/.exec(route.request().headers().range || '');
@@ -126,6 +131,7 @@ async function run() {
     assert.equal(await read('label'),'Asks');
     await key('ArrowLeft'); await key('Enter');
     await page.waitForSelector('.it');
+    assert.equal(mediaOpens,0); // A browser preview must never launch an app on the TV.
     await key('Enter'); await page.waitForSelector('.it:nth-child(9)');
     await key('ArrowRight');
     assert.equal(await read('name'),'Tidepool 10.mp4');
@@ -230,6 +236,25 @@ async function run() {
     await key('ArrowRight');
     await shot('home-source');
     await key('Escape');await key('Escape');
+    // The published dock uses Jellyfin when installed, even on repeated OK.
+    jellyfin=true;
+    for (let i=0;i<6;i++) await key('ArrowRight');
+    assert.equal(await read('label'),'Media');
+    await page.evaluate(()=>{
+      for(let i=0;i<2;i++) document.dispatchEvent(new KeyboardEvent('keydown',{keyCode:13}));
+    });
+    await page.waitForTimeout(350);
+    assert.equal(mediaOpens,1);
+    assert.equal(await read('label'),'Media');
+    // An older Companion can still open the original player and restore focus.
+    await page.route('**/api/media/launch',route=>route.fulfill({
+      status:404,headers:{'Access-Control-Allow-Origin':brew},body:'not found'
+    }),{times:1});
+    await key('Enter');
+    await page.locator('.it').first().waitFor();
+    await key('Escape'); await page.waitForSelector('#sky[data-scene]');
+    assert.equal(await read('label'),'Media');
+    for (let i=0;i<6;i++) await key('ArrowLeft');
     const choice=()=>page.evaluate(()=>localStorage.getItem('home.source'));
     assert.equal(await choice(),null);
     const switchTo=async arrow=>{
@@ -257,12 +282,20 @@ async function run() {
     await key('Escape');
     await local.locator('#sky[data-scene]').waitFor();
     assert.equal(await local.locator('#label').innerText(),'Weather');
+    await key('ArrowRight'); await key('Enter');
+    await page.waitForTimeout(350);
+    assert.equal(mediaOpens,2);
+    assert.equal(await local.locator('#label').innerText(),'Media');
+    jellyfin=false;
+    await key('ArrowLeft');
     // Exercise the remaining local pages and Back through the host frame.
     for (const selector of ['.it', '#todayno']) {
       await key('ArrowRight'); await key('Enter');
       await local.locator(selector).first().waitFor();
       await key('Escape'); await local.locator('#sky[data-scene]').waitFor();
     }
+    assert.equal(mediaOpens,3);
+    console.log('Media opened Jellyfin from both docks and recovered on missing client or older Companion');
     const expectFallback=async()=>{
       await page.waitForSelector('#sky[data-scene]',{timeout:9500});
       assert.equal(await page.locator('#localHome').count(),0);

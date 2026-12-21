@@ -94,10 +94,10 @@
     x.onerror = x.ontimeout = function () { finish(null); };
     x.send();
   }
-  function post(path, body, cb) {
+  function post(path, body, cb, timeout) {
     var x = new XMLHttpRequest();
     x.open('POST', BRAIN + path);
-    x.timeout = 8000;
+    x.timeout = timeout || 8000;
     x.onload = function () { var d = null; try { d = JSON.parse(x.responseText); } catch (e) {} cb(d); };
     x.onerror = x.ontimeout = function () { cb(null); };
     x.setRequestHeader('Content-Type', 'text/plain');
@@ -185,6 +185,11 @@
     function next() { tvLaunch(ids, i + 1, fail); }
     try { tizen.application.launch(ids[i], function () {}, next); } catch (e) { next(); }
   }
+  var mediaPending = false;
+  function openPage(app) {
+    try { sessionStorage.setItem('home.return', app.id); } catch (e) {}
+    setTimeout(function () { CFG.navigate(app.page); }, 160);
+  }
   function launch(app) {
     var s = slotEls[state.app];
     if (s) { s.className = 'slot on go'; setTimeout(paint, 140); }
@@ -193,11 +198,18 @@
         if (!res || !res.ok) toast("Couldn't open " + app.name);
       });
     }
-    if (app.page) {
-      try { sessionStorage.setItem('home.return', app.id); } catch (e) {}
-      setTimeout(function () { CFG.navigate(app.page); }, 160);
-      return;
+    // Keep the existing tile and its saved position. A Local frame can use
+    // the Companion even when the published TizenBrew host predates Jellyfin.
+    if (app.id === 'page:media' && (inBrew || CFG.toHost || onTV)) {
+      if (mediaPending) return;
+      mediaPending = true;
+      return post('/api/media/launch', {}, function (res) {
+        mediaPending = false;
+        if (res && res.ok === true) return;
+        if (!document.hidden && state.zone === 'apps' && shownApps()[state.app] === app) openPage(app);
+      }, 5000);
     }
+    if (app.page) return openPage(app);
     if (CFG.toHost) return CFG.toHost('open', app.id);
     if (inBrew && app.brew && !app.noBrew) {
       // Fall back to the stock app if TizenBrew cannot start the module.
