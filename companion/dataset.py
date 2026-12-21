@@ -14,8 +14,9 @@ from companion import archive
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CATEGORIES = os.path.join(HERE, "categories.json")
-NOTE = ("Every lookup went through a DNS filter (AdGuard Home) with blocking on. "
-        "'blocked' = the filter refused it. Lookups that bypass DNS are not seen.")
+NOTE = ("DNS requests logged by AdGuard Home. 'blocked' counts filtered requests, "
+        "including repeat attempts. Devices can be monitored without blocking. "
+        "Traffic that bypasses this resolver is not seen.")
 
 
 def load_categories(path=CATEGORIES, override=None):
@@ -40,16 +41,18 @@ def load_categories(path=CATEGORIES, override=None):
     return c, categorize
 
 
-def build(rows, client, label, cats, categorize, today=None):
+def build(rows, client, label, cats, categorize, today=None, tz=None):
     """Returns (public dataset, today's {queries, blocked}). Streams rows once."""
-    today = today or dt.date.today().isoformat()
+    today = today or dt.datetime.now(tz).date().isoformat()
     days = {}
     by_cat = collections.defaultdict(lambda: [0, 0])
     named = collections.defaultdict(lambda: [0, 0])
     for r in rows:
         if r.get("client") != client:
             continue
-        day = (r.get("time") or "")[:10]
+        # Logs can include UTC and local offsets in the same archive. Use the
+        # host's local midnight (including DST) for both the graph and Home.
+        day = archive.parse_time(r["time"]).astimezone(tz).date().isoformat()
         blocked = (r.get("reason") or "").startswith("Filtered")
         cat = categorize(r.get("name"))
         d = days.setdefault(day, {"q": 0, "b": 0, "cat": collections.defaultdict(lambda: [0, 0])})
@@ -67,7 +70,7 @@ def build(rows, client, label, cats, categorize, today=None):
     order = sorted(days)
     public = {
         "device": label,
-        "generated": dt.date.today().isoformat(),
+        "generated": today,
         "note": NOTE,
         "first_day": order[0] if order else None,
         "last_day": order[-1] if order else None,
@@ -97,6 +100,7 @@ def summary(slug, public, today_counts, top=10):
     return {
         "device": slug,
         "label": public["device"],
+        "day": public["generated"],
         "today": today_counts,
         "all": dict(public["totals"], days=public["days_with_data"], since=public["first_day"]),
         "categories": public["categories"],
@@ -110,8 +114,9 @@ def rebuild(data, devices, cats, categorize):
     out = os.path.join(data, "public")
     os.makedirs(out, exist_ok=True)
     result = {}
+    day = dt.date.today().isoformat()
     for slug, dev in devices.items():
-        public, today = build(archive.rows(data), dev["client"], dev.get("label", slug), cats, categorize)
+        public, today = build(archive.rows(data), dev["client"], dev.get("label", slug), cats, categorize, day)
         path = os.path.join(out, slug + ".json")
         with open(path + ".tmp", "w", encoding="utf-8") as f:
             json.dump(public, f, indent=1)

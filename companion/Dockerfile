@@ -1,6 +1,8 @@
 # Companion image. Build from the repo root:
 #   docker build -f companion/Dockerfile -t tv-companion .
 FROM python:3.12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir websocket-client==1.8.0
 WORKDIR /app
 COPY companion /app/companion

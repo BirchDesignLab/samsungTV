@@ -1,6 +1,23 @@
-# Samsung TV project
+# Living Sky for Samsung TV
 
-Goal: replace the slow, ad-laden Smart Hub experience on a Samsung UN43RU7100FXZA (2019, Tizen 5.0) without losing 4K or HDR.
+A remote-first home screen for a 2019 Samsung RU7100 running Tizen 5.0. The shell runs in TizenBrew. The Linux Companion serves the browser preview, private weather, DNS summaries, local videos and the opt-in power-on watcher.
+
+## Current build · 0.6.0
+
+| Part | How it works |
+|---|---|
+| Home | Five illustrated Gulf panoramas follow sunrise, sunset and weather. The TV composites the active scene once a minute. A few small CSS animations handle motion between changes. Back toggles the unobstructed sky, Up edits the dock, and Down in TizenBrew toggles autolaunch. |
+| Home source | In TizenBrew, press Up twice from the dock, choose GitHub or Local, then press OK. GitHub is the default. Local loads the Companion inside Home and falls back to GitHub for the visit if the local screen fails to start. |
+| Weather | Explore seven days of weather, two radar loops, Atlantic outlooks and an interactive 24-hour tide chart. The sky and sea conditions follow your selection. Only the Linux Companion reads the private location. |
+| Asks | Home and Asks read the same per-device blocked DNS count for the local calendar day. Left and Right in Asks switch TVs. Other TVs can log requests without blocking them. |
+| Media | Browse the read-only video mount, page through large folders, preview a frame and resume direct playback. The server generates thumbnails. The TV decodes the original video. |
+| Linux | Docker Compose in `companion/` runs on the same machine as AdGuard Home. `brain/server.py` and the standalone analytics timer are legacy tools. |
+
+See [the setup and verification guide](docs/home.md) for private settings, media access, [source switching](docs/home.md#switch-home-between-github-and-local), tests and release steps. The TV loads the TizenBrew module `BirchDesignLab/samsungTV@main` via `shell/boot.html`, which resolves a pinned commit. After the first release with the switch, a local Docker build can update Local Home without a GitHub push.
+
+## Project history
+
+The sections below record the original setup and experiments. For current deployment use [Home and Companion](docs/home.md).
 
 Status (2026-11-16): baseline snapshot taken, four paths proposed, root research reviewed. Owner reports firmware `T-MSLAKUC-1510.0`. SDB execution test run once: all six injection requests closed instantly with empty output while the ordinary query succeeded — the published pattern is refused on this TV (`diagnostics/sdb-check-20261117T044630959754Z.json`). Root via that route is closed. No implementation path selected or TV modifications made by this project.
 
@@ -11,14 +28,14 @@ Status (2026-11-16): baseline snapshot taken, four paths proposed, root research
 - AdGuard service restart-on-boot fix: unproven until this PC reboots once and the service comes back.
 - Gateway: reserve 192.168.1.88 for this PC (owner; needs the access code).
 
-## Where things run (2026-12-05)
+## Earlier service layout (2026-12-05)
 
 Everything the TV needs while it is on runs on the always-on Linux machine (192.168.1.90), not on this PC:
 
 - DNS filter: AdGuard Home in `/opt/AdGuardHome` (`scripts/linux/install-adguard.sh`, needs sudo), answering on 192.168.1.90:53 for the TV only. TV DNS = 192.168.1.90. The Path A section below describes the earlier PC install; its Windows service is to be removed with `scripts\adguard\uninstall-service.ps1` (elevated).
 - Helper: `brain/server.py` as systemd user service `samsungtv-brain` on port 8787 (`scripts/linux/install-brain.sh`): media, TV Plus launch, block count.
 
-Update either: on that machine `git pull` in `~/samsungTV`, then `systemctl --user restart samsungtv-brain`.
+The Docker Companion superseded this helper. Keep the old service stopped while the container owns port 8787.
 
 ## TizenBrew module (2026-12-05, rough-in)
 
@@ -33,7 +50,7 @@ This repo is itself a TizenBrew app module: root `package.json`, added on the TV
 
 Design pass comes after everything runs. Typing into the TV's keyboard from the PC: `scripts/tv/send-text.py --wait 240 "text"`.
 
-## Start here
+## Original research
 
 - `research/2026-11-16-root-assessment.md` — latest review, confirmed firmware, corrections to the root claims, and next checks.
 - `research/2026-11-16-paths-proposal.md` — the four paths, the WOW menu, the recommendation, and what to test first.
@@ -101,23 +118,18 @@ AdGuard Home v0.107.80 on this PC, answering DNS on 192.168.1.88:53 for the LAN.
 - TV side: Network > IP Settings > DNS = 192.168.1.88. If this PC is off, the TV has no DNS; revert by setting DNS back to automatic.
 - This PC's address is DHCP. Reserve 192.168.1.88 for it in the gateway or the TV's DNS setting will break when the lease changes.
 
-## Path D: custom home screen (started 2026-11-16)
+## Path D · original prototype and TV measurements (2026-11-16)
 
 Design: "Living Sky", Gulf Coast edition (2026-11-17; replaced "Quiet"). Big sky over flat Gulf water, styled on a Gulf Coast bay town: Southern live oaks (generated from their limbs: massive low-forking trunk, wide twisting limbs, low limbs sweeping toward the ground, airy leaf tufts) hung with Spanish moss: one big oak and a fishing pier on the left bank, a smaller oak and the white lighthouse (beam sweeps at night) on the right point, a bay bridge arch, a shrimp boat and a barrier island on the horizon. Moon drawn in its real phase; a few slow twinkling stars. The sky follows the real time of day (anchored to today's actual sunrise/sunset) and the real weather; clock in the sky, five apps in a dock on the water. No feeds. **Installed on the TV** as the app "Home".
 
 | Folder | Contents |
 |---|---|
-| `shell/` | The home screen: a static web app (ES5, Chromium 63-safe, no build step). `js/sky.js` = sky + landscape engine, `js/shell.js` = dock, editor, weather, block count, `config.js` = app list, glow colours, defaults, weather location, `config.xml` = Tizen packaging, `icons/` = bundled app icons (`tvplus.svg` drawn here), `icon.png` = app icon (512x423, source `mockups/icon/icon.html`) |
+| `shell/` | The home screen: a static web app (ES5, Chromium 63-safe, no build step). `js/sky.js` = sky + landscape engine, `js/shell.js` = dock, editor, weather, block count, `config.js` = app list, glow colours, defaults, `config.xml` = Tizen packaging, `icons/` = bundled app icons (`tvplus.svg` drawn here), `icon.png` = app icon (512x423, source `mockups/icon/icon.html`) |
 | `shell/mockups/` | Earlier directions (A Marquee, B Wall, C Quiet); `wow/` = second round (Living Sky, Aurora, Spotlight); `renders/sky/` = the built shell in several times/weathers |
 | `brain/` | Helper on the PC (later the Pi): serves the shell for preview, the block count (`/api/stats`) and opens apps on the TV; `feed.py`/`cache/` = the old picks feed, no longer shown |
 | `scripts/tv/` | `deploy-shell.ps1` = package, sign, install, launch on the TV; `inspect-shell.py` = read state/console/frame times from the running app via the remote inspector |
 
-- Weather comes straight from Open-Meteo on the TV (no key; only the coordinates are sent: a placeholder in `config.js`, the real ones in the untracked `shell/config.local.js`), refreshed every 10 min, so it works with the PC off. The block count needs the brain reachable on the LAN.
-- Preview: `python brain/server.py`, then http://localhost:8787 . Arrows move, Enter = OK, Up = edit apps, Esc = Back. OK only says what it would open; add `?remote=1` to really open it on the TV.
-- Preview any time/weather: `?t=17.5` (fake hour), `?wx=clear|partly|overcast|fog|drizzle|rain|storm`, `&heavy=1`, `&still=1` (rain without motion).
-- Weather effects: clouds by real cloud cover; overcast greys and dims the sky and adds a cloud deck; fog hazes the far silhouettes; rain = one pre-drawn streak layer sliding down plus moving water ripples; storm adds lightning flashes. Moon phase is computed locally. Sun and moon set behind the horizon and lay a glitter path on the water.
-- Dock: apps sit small and dim; the focused one grows, lights up, gets its brand-colour glow and a reflection.
-- Apps shown by default: Samsung TV Plus, YouTube, Prime Video, Netflix, Spotify. Up (or "Edit apps", bottom right) opens an editor to add/remove; the choice is remembered on the TV. HBO Max and Rumble were dropped from the list (how to restore is in `shell/config.js`).
+The prototype fetched weather directly on the TV. Version 0.6.0 uses the Linux Companion for all location-dependent requests.
 
 ### On the TV
 

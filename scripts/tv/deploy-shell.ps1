@@ -17,7 +17,7 @@ $serial = "${TvIp}:26101"
 # 1. Clean copy of the shell without mockups/renders (keeps the package small).
 if (Test-Path $src) { Remove-Item -Recurse -Force $src }
 New-Item -ItemType Directory -Force $src | Out-Null
-Get-ChildItem "$root\shell" -Force | Where-Object { $_.Name -ne 'mockups' } |
+Get-ChildItem "$root\shell" -Force | Where-Object { $_.Name -notin 'mockups', 'config.local.js' } |
     Copy-Item -Destination $src -Recurse -Force
 
 # 2. Point the CLI at our signing profiles (idempotent), then package + sign.

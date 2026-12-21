@@ -6,7 +6,7 @@
 /tools/
 /build/
 brain/cache/
-# Real weather location (overrides the placeholder in shell/config.js).
+# Keep legacy location overrides private even though the shell no longer loads them.
 /shell/config.local.js
 __pycache__/
 *.pyc
@@ -14,3 +14,5 @@ __pycache__/
 # TV analytics dataset: published only on request
 shell/mockups/analytics/data.js
 /companion/.env
+/companion/media/
+/companion/local.json

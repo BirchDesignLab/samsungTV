@@ -5,11 +5,17 @@
 (function () {
   'use strict';
   var CFG = window.SHELL_CONFIG;
+  // A failed download of the optional picker must not blank the published dock.
+  var source = window.HomeSource || {
+    hosting: function () { return false; },
+    enabled: function () { return false; },
+    preferred: function () { return false; },
+    start: function (repo) { repo(); }
+  };
   var onTV = !!(window.tizen && window.tizen.application);
-  var served = location.protocol === 'http:' || location.protocol === 'https:';
   // Inside TizenBrew the page is proxied at 127.0.0.1:8081 and gets no tizen API.
   var inBrew = location.host === '127.0.0.1:8081';
-  var BRAIN = (served && !onTV && !inBrew) ? '' : CFG.brain;
+  var BRAIN = CFG.base;
   // TizenBrew's proxy answers any non-module path with the TV's LAN address.
   var tvIp = '';
   if (inBrew) (function () {
@@ -82,9 +88,9 @@
   function request(url, cb) {
     var x = new XMLHttpRequest(), done = false;
     function finish(v) { if (!done) { done = true; cb(v); } }
-    x.open('GET', /^https?:/.test(url) ? url : BRAIN + url);
-    x.timeout = 6000;
-    x.onload = function () { var d = null; try { d = JSON.parse(x.responseText); } catch (e) {} finish(d); };
+    x.open('GET', url);
+    x.timeout = 12000;
+    x.onload = function () { var d = null; if (x.status === 200) try { d = JSON.parse(x.responseText); } catch (e) {} finish(d); };
     x.onerror = x.ontimeout = function () { finish(null); };
     x.send();
   }
@@ -100,9 +106,12 @@
 
   var stage = $('stage');
   var state = { zone: 'apps', app: 0, edit: 0 };
+  var localChoice = false;
   var APPS_KEY = 'quiet.apps.v2';
   var visible = load(APPS_KEY) || CFG.defaultApps.slice();
   var weather = load('sky.weather'), lastFetch = 0, toastTimer = 0, slotEls = [], pickEls = [];
+  // Reject the old placeholder forecast, even if the Companion is offline.
+  if (!weather || !weather.fetched || Date.now() - weather.fetched > 3 * 3600000) weather = null;
 
   function appById(id) {
     for (var i = 0; i < CFG.apps.length; i++) { if (CFG.apps[i].id === id) return CFG.apps[i]; }
@@ -145,15 +154,26 @@
       $('label').innerHTML = '<span>' + esc(list[state.app].name) + '</span>';
       $('label').style.transform = 'translate3d(' + ($('dock').offsetLeft + s.offsetLeft + s.offsetWidth / 2 - 960) + 'px,0,0)';
     } else {
-      $('label').innerHTML = '';
+      $('label').innerHTML = '<span>Press OK to choose apps</span>';
+      $('label').style.transform = '';
     }
     for (i = 0; i < pickEls.length; i++) {
       pickEls[i].className = 'pick' + (visible.indexOf(CFG.apps[i].id) >= 0 ? ' in' : '') + (state.zone === 'edit' && i === state.edit ? ' on' : '');
+    }
+    if (state.zone === 'edit' && source.enabled()) {
+      var row = $('source'), focused = state.edit === -1;
+      row.style.display = 'block';
+      row.className = focused ? 'focus' : '';
+      $('sourceHint').textContent = focused ? '◀  ▶   Choose    ·    OK   Load' :
+        '▲  Home source' + (inBrew && source.preferred() ? '  ·  GitHub fallback' : '');
+      row.children[1].className = localChoice ? '' : 'chosen';
+      row.children[2].className = localChoice ? 'chosen' : '';
     }
   }
 
   // ---------------------------------------------------------------- launch
   function toast(msg) {
+    if (source.hosting()) return source.send('notice', msg);
     var t = $('toast');
     t.innerHTML = '<span>' + esc(msg) + '</span>';
     t.className = 'show';
@@ -173,7 +193,12 @@
         if (!res || !res.ok) toast("Couldn't open " + app.name);
       });
     }
-    if (app.page) { setTimeout(function () { location.href = app.page; }, 160); return; }
+    if (app.page) {
+      try { sessionStorage.setItem('home.return', app.id); } catch (e) {}
+      setTimeout(function () { CFG.navigate(app.page); }, 160);
+      return;
+    }
+    if (CFG.toHost) return CFG.toHost('open', app.id);
     if (inBrew && app.brew && !app.noBrew) {
       // Fall back to the stock app if TizenBrew cannot start the module.
       return brewLaunch(app.brew, function () { app.noBrew = true; launch(app); app.noBrew = false; });
@@ -215,27 +240,37 @@
   }
 
   // ---------------------------------------------------------------- input
-  function openEdit() { state.zone = 'edit'; state.edit = 0; }
+  function openEdit() { state.zone = 'edit'; state.edit = 0; localChoice = source.preferred(); }
   function closeEdit() { buildDock(); state.zone = 'apps'; }
+  function toggleAuto() {
+    if (CFG.toHost) return CFG.toHost('autolaunch');
+    var turnOn = !load(AUTO_KEY);
+    setAutolaunch(turnOn, function (ok) {
+      toast(!ok ? "Couldn't change autolaunch" : turnOn ? 'Home opens when TizenBrew starts' : 'Autolaunch off');
+    });
+  }
   function move(key) {
+    if (state.zone === 'quiet') { state.zone = 'apps'; return; }
     if (state.zone === 'apps') {
       var n = slotEls.length;
       if (key === 'left') state.app = clamp(state.app - 1, 0, n - 1);
       else if (key === 'right') state.app = clamp(state.app + 1, 0, n - 1);
       else if (key === 'up' || (key === 'ok' && !n)) openEdit();
-      else if (key === 'down' && inBrew) {
-        var turnOn = !load(AUTO_KEY);
-        setAutolaunch(turnOn, function (ok) {
-          toast(!ok ? "Couldn't change autolaunch" : turnOn ? 'Home opens when TizenBrew starts' : 'Autolaunch off');
-        });
-      }
+      else if (key === 'back') state.zone = 'quiet';
+      else if (key === 'down' && (inBrew || CFG.toHost)) toggleAuto();
       else if (key === 'ok') launch(shownApps()[state.app]);
       return;
     }
     var last = CFG.apps.length - 1;
+    if (state.edit === -1) {
+      if (key === 'left' || key === 'right') localChoice = key === 'right';
+      else if (key === 'ok') source.choose(localChoice);
+      else if (key === 'back' || key === 'down') { state.edit = 0; localChoice = source.preferred(); }
+      return;
+    }
     if (key === 'left') state.edit = clamp(state.edit - 1, 0, last);
     else if (key === 'right') state.edit = clamp(state.edit + 1, 0, last);
-    else if (key === 'up') state.edit = clamp(state.edit - EDIT_COLS, 0, last);
+    else if (key === 'up') state.edit = state.edit < EDIT_COLS && source.enabled() ? -1 : clamp(state.edit - EDIT_COLS, 0, last);
     else if (key === 'down') state.edit = clamp(state.edit + EDIT_COLS, 0, last);
     else if (key === 'back') closeEdit();
     else if (key === 'ok') {
@@ -245,6 +280,7 @@
     }
   }
   document.addEventListener('keydown', function (e) {
+    if (source.hosting()) { e.preventDefault(); source.send('key', e.keyCode); return; }
     var key = KEYS[e.keyCode];
     if (!key) return;
     e.preventDefault();
@@ -263,7 +299,13 @@
   });
   document.addEventListener('click', function (e) {
     var i;
+    if (state.zone === 'quiet' || $('quiet').contains(e.target)) { move('back'); return paint(); }
     if (state.zone === 'edit') {
+      if (source.enabled() && $('source').contains(e.target)) {
+        var option = indexIn($('source').children, e.target);
+        if (option > 0) source.choose(option === 2);
+        return;
+      }
       i = indexIn(pickEls, e.target);
       if (i >= 0) { state.edit = i; move('ok'); } else { closeEdit(); }
       return paint();
@@ -279,10 +321,12 @@
     return fake ? +fake : d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
   }
   function tick() {
-    var d = new Date(), H = hourNow(), h = Math.floor(H), m = Math.floor((H - h) * 60);
+    var d = new Date(), H = hourNow(), h = Math.floor(H), m = Math.floor((H - h) * 60 + .00001);
     var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     var months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    $('time').innerHTML = ((h + 11) % 12 + 1) + ':' + (m < 10 ? '0' : '') + m + '<span>' + (h < 12 ? 'AM' : 'PM') + '</span>';
+    var time = ((h + 11) % 12 + 1) + ':' + (m < 10 ? '0' : '') + m + '<span>' + (h < 12 ? 'AM' : 'PM') + '</span>';
+    if ($('time').innerHTML === time) return;
+    $('time').innerHTML = time;
     $('date').textContent = days[d.getDay()] + ' · ' + months[d.getMonth()] + ' ' + d.getDate();
   }
   function effectiveWeather() {
@@ -299,8 +343,13 @@
     Sky.render(hourNow(), w, { still: param('still') === '1' });
     var el = $('wx');
     if (w && w.temp != null) {
-      el.innerHTML = '<div class="t">' + w.temp + '&deg;</div><div class="s">' + esc(w.label || '') +
-        (w.high != null ? ' &nbsp;·&nbsp; H ' + w.high + '&deg; &nbsp;L ' + w.low + '&deg;' : '') + '</div>';
+      var symbol = w.kind !== 'clear' ? '<path d="M12 35h25a9 9 0 0 0 0-18 13 13 0 0 0-25 3 8 8 0 0 0 0 15Z"/>' :
+        hourNow() < w.sunrise || hourNow() >= w.sunset ? '<path d="M36 35A18 18 0 0 1 17 6 19 19 0 1 0 36 35Z"/>' :
+        '<circle cx="24" cy="24" r="11"/><path d="M24 3v5M24 40v5M3 24h5M40 24h5M9 9l4 4M35 35l4 4M9 39l4-4M35 13l4-4"/>';
+      if (/rain|storm|drizzle/.test(w.kind)) symbol += '<path d="M16 40l-2 4m11-4-2 4m11-4-2 4"/>';
+      el.innerHTML = '<div class="t"><svg width="49" height="49" viewBox="0 0 48 48" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round">' + symbol + '</svg>' +
+        w.temp + '&deg;</div><div class="s">' + esc(w.label || '') +
+        (w.high != null ? '<span>H ' + w.high + '&deg; &nbsp;L ' + w.low + '&deg;</span>' : '') + '</div>';
       el.className = 'show';
     } else {
       el.className = '';
@@ -318,18 +367,16 @@
   };
   var HEAVY = { 55: 1, 65: 1, 67: 1, 75: 1, 82: 1, 99: 1 };
   function hours(iso) { var t = iso.split('T')[1].split(':'); return +t[0] + t[1] / 60; }
-  function meteoUrl() {
-    var L = CFG.location;
-    return 'https://api.open-meteo.com/v1/forecast?latitude=' + L.lat + '&longitude=' + L.lon +
-      '&current=temperature_2m,weather_code,cloud_cover,is_day&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min' +
-      '&temperature_unit=fahrenheit&timezone=auto&forecast_days=1';
-  }
   function refresh() {
     lastFetch = Date.now();
-    request(meteoUrl(), function (r) {
-      if (!r || !r.current || !r.daily) return;    // offline: keep the last forecast
+    request(BRAIN + '/api/weather/forecast', function (r) {
+      if (!r || !r.current || !r.daily || r.current.temperature_2m == null) {
+        if (weather && Date.now() - weather.fetched > 3 * 3600000) { weather = null; sky(); }
+        return;
+      }
       var c = r.current, d = r.daily, code = c.weather_code, m = WMO[code] || ['', 'clear'];
       weather = {
+        fetched: Date.now(),
         temp: Math.round(c.temperature_2m), code: code, label: m[0], kind: m[1], heavy: !!HEAVY[code], cloud: c.cloud_cover,
         high: Math.round(d.temperature_2m_max[0]), low: Math.round(d.temperature_2m_min[0]),
         sunrise: hours(d.sunrise[0]), sunset: hours(d.sunset[0])
@@ -337,10 +384,14 @@
       save('sky.weather', weather);
       sky();
     });
-    request('/api/stats', function (s) {
+  }
+  function counts() {
+    request(CFG.summary(CFG.device), function (s) {
       var el = $('blk');
-      if (s && s.blocked != null) {
-        el.innerHTML = '<span><i></i><b>' + String(s.blocked).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '</b>&nbsp; trackers blocked today</span>';
+      if (s && s.today && s.today.blocked != null) {
+        el.innerHTML = '<svg width="35" height="40" viewBox="0 0 32 36" fill="none" stroke="#8bfbdc" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">' +
+          '<path d="M16 2L29 7V16Q29 27 16 34Q3 27 3 16V7Z M10 17L14 21L22 13"/></svg>' +
+          '<span><b>' + String(s.today.blocked).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '</b> blocked today</span>';
         el.className = 'show';
       } else {
         el.className = '';
@@ -354,19 +405,46 @@
     stage.style.left = ((window.innerWidth - 1920 * s) / 2) + 'px';
     stage.style.top = ((window.innerHeight - 1080 * s) / 2) + 'px';
   }
-  window.addEventListener('resize', function () { fit(); paint(); });
+  window.addEventListener('resize', function () { if (!source.hosting()) { fit(); paint(); } });
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) return;
-    tick(); sky();                           // JS was paused while another app was up
+    if (document.hidden || source.hosting()) return;
+    tick(); sky(); counts();                 // JS was paused while another app was up
     if (Date.now() - lastFetch > 5 * 60 * 1000) refresh();
   });
 
-  fit(); Sky.init(); tick(); sky(); buildDock(); buildEdit(); paint(); refresh();
+  function startHome() {
+    stage.style.visibility = '';
+    try {
+      state.app = Math.max(0, visible.indexOf(sessionStorage.getItem('home.return')));
+      sessionStorage.removeItem('home.return');
+    } catch (e) {}
+    fit(); Sky.init(); tick(); sky(); buildDock(); buildEdit(); paint(); refresh(); counts();
+    CFG.notice = toast;
+    CFG.localReady = function () {
+      if (!window.HomeSource) return;  // Let the host recover if Local lost its picker.
+      var attempts = 0;
+      function check() {
+        if ($('sky').getAttribute('data-scene') && getComputedStyle(stage).position === 'absolute') {
+          CFG.toHost('ready');
+        } else if (++attempts < 50) setTimeout(check, 100);
+      }
+      check();
+    };
+    setInterval(tick, 5000);
+    setInterval(sky, 60 * 1000);
+    setInterval(counts, 60 * 1000);
+    setInterval(refresh, 10 * 60 * 1000);
+  }
+  function hostCommand(action, value) {
+    if (action === 'error') return toast(value);
+    if (action === 'autolaunch') return toggleAuto();
+    var app = appById(value);
+    if (action === 'open' && app && !app.page) launch(app);
+  }
+  stage.style.visibility = 'hidden';
+  source.start(startHome, hostCommand);
   if (inBrew && load(AUTO_KEY) !== 0) {
     var firstRun = load(AUTO_KEY) === null;
     setAutolaunch(true, function (ok) { if (ok && firstRun) toast('Home now opens when TizenBrew starts (Down turns this off)'); });
   }
-  setInterval(tick, 5000);
-  setInterval(sky, 60 * 1000);
-  setInterval(refresh, 10 * 60 * 1000);
 })();

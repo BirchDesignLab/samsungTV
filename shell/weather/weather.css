@@ -1,0 +1,113 @@
+/* Fixed 1080p stage. Motion stays on small transform or opacity layers. */
+* { margin:0; padding:0; box-sizing:border-box }
+html,body { overflow:hidden; background:#02060d }
+body { font-family:"SamsungOneUI","SamsungOne","Segoe UI Variable Display","Segoe UI",sans-serif; color:#f6f9ff; -webkit-font-smoothing:antialiased }
+#stage { position:relative; width:1920px; height:1080px; overflow:hidden; background:linear-gradient(#07172d 510px,#040d1c 97%); font-variant-numeric:tabular-nums }
+#vista,#coast,#vista:after { position:absolute; left:0; width:1920px; pointer-events:none }
+#vista { height:510px; overflow:hidden; background:linear-gradient(0deg,#07172d,#133257) }
+#coast { height:743px; top:-226px; background:0 0 / 1920px 1080px no-repeat }
+#coast.day { background-image:url(../sky/day.webp) }
+#coast.gold { background-image:url(../sky/gold.webp) }
+#coast.dusk { background-image:url(../sky/dusk.webp) }
+#coast.night { background-image:url(../sky/night.webp) }
+#coast.rain { background-image:url(../sky/rain.webp) }
+#coast:before { content:""; position:absolute; left:0; top:226px; width:1920px; height:510px }
+#coast.shaded:before { background:rgba(0,10,35,.52) }
+#coast.foggy:before { background:linear-gradient(transparent,rgba(187,220,239,.54) 68%,transparent) }
+#vista:after { content:""; top:0; height:510px; background:
+  linear-gradient(to bottom,rgba(3,13,31,.74),transparent 40%,transparent 73%,#07172d 100%),
+  linear-gradient(to right,rgba(3,14,33,.98) 0%,rgba(3,14,33,.91) 17%,rgba(4,17,38,.75) 36%,rgba(4,17,38,.11) 63%,transparent 82%) }
+#coast>div { position:absolute; display:none }
+#coast.lit #beam,#coast.lit #lampglow { display:block }
+#sunMoon { left:1224px; top:396px; width:112px; height:112px; border-radius:50% }
+#coast.sunny #sunMoon { display:block; background:#fffbea; box-shadow:0 0 44px 16px rgba(255,242,193,.78),0 0 108px 65px rgba(255,218,142,.42) }
+#coast.gold #sunMoon { top:467px; background:linear-gradient(#fffbe0,#ffd18a) }
+#coast.moonlit #sunMoon { display:block; top:382px; width:94px; height:94px; background:rgba(22,47,94,.8); box-shadow:0 0 58px 15px rgba(169,216,255,.3) }
+#coast.sunny #flock { display:block; left:0; top:406px; width:138px; height:37px; opacity:.82; animation:gulls 58s linear infinite -9s }
+@keyframes gulls {
+  0% { transform:translate(720px,85px) } 38%,100% { transform:translate(1930px,-64px) }
+}
+#coast.sunny #shimmer,#coast.moonlit #shimmer { display:block; top:619px; left:1205px; width:148px; height:70px; animation:wake 2s ease-in-out infinite alternate }
+@keyframes wake { from { opacity:.21; transform:translateY(-1px) } to { opacity:.87; transform:translateY(2px) } }
+#coast.wet #squall { display:block; left:824px; top:299px; width:766px; height:304px; overflow:hidden;
+  -webkit-mask-image:radial-gradient(closest-side,black 34%,transparent) }
+#squall svg { animation:shower .44s linear infinite; margin-top:-90px }
+@keyframes shower { to { transform:translate(-24px,90px) } }
+#stage.still * { animation-play-state:paused !important }
+header,footer { position:absolute; left:92px; right:92px }
+header { top:36px; height:62px; line-height:58px }
+#brand,#clock { position:absolute; top:0; font-size:32px; font-weight:500; letter-spacing:-.5px }
+#brand svg { vertical-align:middle; margin:-9px 16px 0 0 }
+#clock { right:0; font-weight:400; font-size:34px }
+#clock small { font-size:22px; color:#d3e3f6; margin-left:6px }
+#tabs { text-align:center; color:#ccdaef; font-size:28px }
+#tabs span { display:inline-block; margin:0 36px; cursor:pointer; padding:0 4px 3px; line-height:48px }
+#tabs .on { color:#fff; font-weight:600; border-bottom:3px solid #ffd18a }
+section { display:none }
+.hero { position:absolute; left:94px; top:137px; width:1060px; height:282px }
+.eyebrow { font-size:22px; letter-spacing:3px; font-weight:550; text-transform:uppercase; color:#b3d1ee }
+.hero .readout { display:flex; align-items:center; margin-top:18px; height:216px }
+.big { font-size:227px; line-height:1; font-weight:200; letter-spacing:-13px; margin-right:45px; white-space:nowrap }
+.big .degree { font-size:.69em; vertical-align:.32em; margin-left:9px }
+.big .unit { font-size:.34em; margin-left:10px; letter-spacing:-2px }
+.details { padding-top:16px; white-space:nowrap; text-shadow:0 2px 10px #08132e }
+.details h1 { font-size:60px; font-weight:450; letter-spacing:-2px; line-height:1.12 }
+.details .desc { margin-top:9px; font-size:32px; color:#dfebfb }
+.details .aux { font-size:26px; color:#cee0f5; margin-top:21px }
+.aux span { margin-right:26px }
+.symbol { width:30px; height:30px; vertical-align:middle; margin:-5px 11px 0 0; color:#97e4f9 }
+.aux span+span .symbol { color:#ffd288 }
+.chart { position:absolute; left:92px; right:92px; top:461px }
+.chart h2 { font-weight:500; font-size:29px; line-height:42px; letter-spacing:-.4px }
+.chart .key { position:absolute; top:4px; right:0; color:#c0d7eb; font-size:23px; line-height:34px }
+.chart .key b { color:#91eaff; font-weight:500 }
+.plot { display:block; overflow:visible; margin-top:8px }
+.plot text { font-family:inherit; font-weight:500; font-variant-numeric:tabular-nums }
+#week { position:absolute; left:92px; right:92px; top:799px; display:flex; height:156px; border-top:1px solid #283950; border-bottom:1px solid #24354a }
+.day { position:relative; flex:1; padding:22px 0 0; text-align:center; cursor:pointer }
+.day+.day { border-left:1px solid #20324a }
+.day.selected { background:linear-gradient(rgba(132,198,250,.14),rgba(107,182,240,.04)); box-shadow:inset 0 3px #ffce81 }
+.day b { font-size:26px; font-weight:500; color:#d3e2f3 }
+.day { white-space:nowrap }
+.day.long b { font-size:24px; letter-spacing:-.5px }
+.day.long .pop { margin-left:8px }
+.day.selected b { color:#ffda98 }
+.day .pop { color:#8bdeff; font-size:21px; margin-left:14px }
+.pop svg { width:16px; height:20px; margin-right:4px; vertical-align:-2px }
+.day .temps { display:flex; align-items:center; justify-content:center; margin-top:14px; font-size:35px; font-weight:500 }
+.day .temps i { color:#9fb7d3; font-size:30px; margin-left:12px; font-weight:400; font-style:normal }
+.ic { width:63px; height:63px; margin-right:14px }
+#marine .big { font-size:168px; letter-spacing:-8px; min-width:317px }
+#marine .chart { top:446px }
+#marine .hero .readout { margin-top:10px }
+#marine .details h1 { color:#a5f5f4 }
+#marine .details .desc { font-size:31px }
+#marine .plot text { paint-order:stroke; stroke:#07172d; stroke-width:6px; stroke-linejoin:round }
+#cursor circle:first-of-type { animation:pulse 1.7s ease-in-out infinite alternate; transform-origin:0 0 }
+@keyframes pulse { to { transform:scale(1.55); opacity:.28 } }
+#seaStats { display:flex; position:absolute; left:92px; right:92px; top:822px; height:129px; border-top:1px solid #283950; border-bottom:1px solid #24354a; align-items:center }
+#seaStats>div { flex:1; text-align:center }
+#seaStats>div+div { border-left:1px solid #24354a }
+#seaStats p { color:#afcbe2; font-size:23px; margin-bottom:7px }
+#seaStats b { font-size:32px; font-weight:500 }
+#seaStats .symbol { width:27px; height:27px; margin-right:9px }
+#seaStats .solar .symbol { color:#ffd087 }
+#mapInfo { position:absolute; left:92px; top:187px; width:393px }
+#mapInfo .eyebrow { color:#8ee3ea; font-size:20px; letter-spacing:2px }
+#mapName { font-weight:300; font-size:65px; letter-spacing:-2.4px; line-height:1.15; margin:14px 0 46px }
+#mapChoices div { position:relative; line-height:76px; padding:0 22px; font-size:30px; color:#acc5dc; border-left:3px solid #334960; cursor:pointer }
+#mapChoices .on { color:#fff; border-color:#ffd086; background:linear-gradient(90deg,rgba(134,197,255,.15),transparent) }
+#mapNote { border-top:1px solid #354659; margin-top:55px; padding-top:26px; font-size:26px; line-height:1.46; color:#b4cce2 }
+#mapNote b { display:block; font-size:36px; font-weight:400; color:#eef7ff; margin-bottom:7px }
+#mapFrame { position:absolute; left:533px; right:92px; top:137px; height:815px; background:#030d1b; border-radius:16px; overflow:hidden; text-align:center }
+#mapFrame img { width:100%; height:100%; object-fit:contain; display:block }
+#mapStatus,#msg { position:absolute; left:0; right:0; top:47%; text-align:center; font-size:32px; line-height:1.4; color:#d0e3f6 }
+#msg { top:516px }
+#maps.expanded #mapInfo { display:none }
+#maps.expanded #mapFrame { left:0; right:0; top:0; height:989px; border-radius:0 }
+footer { bottom:51px; font-size:22px; color:#adbed4; line-height:36px; display:flex; align-items:center; justify-content:space-between }
+#hint b { font-weight:550; color:#f5faff }
+#hint span { margin-right:31px }
+#alert { font-size:23px; color:#ffcf8a; max-width:592px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#source { font-size:19px; color:#94acc6; white-space:nowrap }
+#source.stale { color:#ffca82 }
