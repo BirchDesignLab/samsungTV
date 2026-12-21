@@ -23,7 +23,7 @@ Today's pieces map onto it. `brain/server.py` (helper: watcher, media, stats) pl
   - Today and all-time: lookups and refused.
   - A slow ticker of named trackers.
   - Category bars.
-  - One accent colour, no full-screen animation (TV perf rules in README).
+  - One accent colour, no full-screen animation (see [TV perf rules](../../scripts/tv/perf/README.md#rules-for-the-tv)).
   - Opened from a Home tile.
 
 ## Companion (Docker)

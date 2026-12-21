@@ -1,5 +1,5 @@
 # Package shell/ as a signed .wgt and install + launch it on the TV.
-# Needs: Tizen CLI unpacked at ~\tizen-studio (see README), the "homeshell"
+# Needs: Tizen CLI unpacked at ~\tizen-studio, the "homeshell"
 # signing profile (author cert password in secrets\tizen-author-password.txt),
 # and the TV in Developer Mode with Host PC IP = this PC's LAN address.
 #
