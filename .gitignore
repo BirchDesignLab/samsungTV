@@ -1,4 +1,4 @@
-# Keep private data and local builds out of Git. See docs/home.md.
+# Keep private data and local builds out of Git. See docs/notes.md.
 /secrets/
 /backup/
 /netscan/
