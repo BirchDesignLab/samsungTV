@@ -1,4 +1,4 @@
-# Private or bulky: never commit (see README "Notes").
+# Keep private data and local builds out of Git. See docs/home.md.
 /secrets/
 /backup/
 /netscan/

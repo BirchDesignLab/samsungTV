@@ -9,5 +9,9 @@ Frame-time probes for the shell on the TV. Pass one to the inspector after attac
 17 ms is about 60 fps. Record the median and p90 on the target TV for both
 `?motion=full` and `?motion=low`. Without that override, Home samples 36 frame
 intervals after a scene change and switches to low motion for the visit if
-more than half take longer than 42 ms. The 2026-11-17 measurements in the root
-README are for the earlier renderer. Desktop timings cannot predict TV timings.
+more than half take longer than 42 ms. Desktop timings cannot predict TV timings.
+
+For historical context, the earlier renderer on the RU7100 measured a median
+of 17 ms in clear, partly cloudy, sunset and night scenes on 2026-11-17.
+Rain varied from 17 to 30 ms across runs. Measure the current panorama renderer
+on the TV before drawing performance conclusions.
