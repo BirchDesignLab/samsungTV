@@ -1,0 +1,10 @@
+/* The lantern on the shared Gulf artwork is centered at (1652,437). */
+#beam { left:1652px; top:388px; width:800px; height:98px; transform-origin:0 50%; animation:sweep 14s linear infinite -5s;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 98'%3E%3ClinearGradient id='l'%3E%3Cstop stop-color='%23fff2c1' stop-opacity='.56'/%3E%3Cstop offset='1' stop-color='%23fff0cb' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpath d='M0 45L800 0V98L0 53Z' fill='url(%23l)'/%3E%3C/svg%3E") }
+@keyframes sweep {
+  0%,100% { transform:scaleX(1) } 16% { transform:scaleX(.54) } 34% { transform:scaleX(-.54) }
+  50% { transform:scaleX(-1) } 66% { transform:scaleX(-.54) } 84% { transform:scaleX(.54) }
+}
+#lampglow { left:1592px; top:377px; width:120px; height:120px; border-radius:50%;
+  background:radial-gradient(closest-side,#fffbe8,rgba(255,218,139,.48) 27%,rgba(255,220,150,0)); animation:flare 14s linear infinite -5s }
+@keyframes flare { 0%,19%,32%,100% { opacity:.34; transform:scale(.85) } 25% { opacity:1; transform:scale(1.75) } }

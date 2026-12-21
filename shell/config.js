@@ -1,16 +1,7 @@
 // Settings for the home shell. Plain ES5: the TV's engine is Chromium 63.
 window.SHELL_CONFIG = {
-  // Where the helper ("brain") lives on the LAN: the always-on Linux machine
-  // (scripts/linux/install-brain.sh). Only used on the TV; in a browser the
-  // shell talks to whatever served it.
+  // Companion on the LAN. A browser preview defaults to the serving host.
   brain: 'http://192.168.1.90:8787',
-
-  // Weather for the sky comes straight from Open-Meteo (free, no key), so it
-  // works even when the PC is off. Only these coordinates are sent.
-  // Placeholder (New Orleans, not the real place). The real location lives in config.local.js,
-  // which is not in git and is loaded right after this file:
-  //   window.SHELL_CONFIG.location = { name: 'Town, ST', lat: 0.0, lon: 0.0 };
-  location: { name: 'New Orleans, LA', lat: 29.9511, lon: -90.0715 },
 
   // Every app the shell knows how to open. id = Samsung store ID (what the LAN
   // API launches), tizenIds = what an app on the TV launches, tried in order. rgb = glow colour on the dock.
@@ -38,3 +29,52 @@ window.SHELL_CONFIG = {
   // (the + tile) owns the list; it is remembered on the TV.
   defaultApps: ['tvplus', '111299001912', '3201512006785', '3201907018807', '3201606009684', 'page:weather', 'page:media', 'page:asks']
 };
+
+// All four screens must talk to the same Companion and default TV. Keep
+// browser preview overrides across navigation. Never put a location here.
+(function (cfg) {
+  var preview = /^https?:$/.test(location.protocol) && location.host !== '127.0.0.1:8081' &&
+    !(window.tizen && window.tizen.application);
+  var origin = /[?&]brain=([^&]+)/.exec(location.search);
+  var device = /[?&]device=([a-zA-Z0-9_-]+)/.exec(location.search);
+  cfg.base = preview ? (origin ? decodeURIComponent(origin[1]).replace(/\/$/, '') : '') : cfg.brain;
+  cfg.device = device ? device[1] : '';
+  cfg.params = (preview && origin ? '?brain=' + encodeURIComponent(cfg.base) : '') +
+    (device ? (preview && origin ? '&' : '?') + 'device=' + cfg.device : '');
+  cfg.summary = function (slug) { return cfg.base + '/api/summary' + (slug ? '?device=' + encodeURIComponent(slug) : ''); };
+
+  // Local Home runs inside the published TizenBrew page. Only its loopback
+  // parent may forward input. A normal LAN browser remains a plain preview.
+  var brew = 'http://127.0.0.1:8081';
+  if (window.parent !== window && location.origin === cfg.brain) {
+    window.addEventListener('message', function (e) {
+      if (e.source !== window.parent || e.origin !== brew || !e.data) return;
+      if (e.data.home === 'hello') {
+        cfg.toHost = function (action, value) {
+          window.parent.postMessage({ home: action, value: value }, brew);
+        };
+        if (document.getElementById('sky')) {
+          if (cfg.localReady) cfg.localReady();
+        } else if (document.querySelector('[data-tv-screen]')) cfg.toHost('ready');
+      } else if (cfg.toHost && e.data.home === 'key') {
+        var event = document.createEvent('Event');
+        event.initEvent('keydown', true, true);
+        Object.defineProperty(event, 'keyCode', { value: e.data.value });
+        document.dispatchEvent(event);
+      } else if (cfg.toHost && e.data.home === 'notice' && cfg.notice) {
+        cfg.notice(e.data.value);
+      }
+    });
+  }
+  var screen = document.querySelector('[data-tv-screen]');
+  if (screen) {
+    function resize() {
+      var scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      screen.style.transformOrigin = '0 0';
+      screen.style.transform = 'translate(' + (window.innerWidth / 2 - 960 * scale) + 'px,' +
+        (window.innerHeight / 2 - 540 * scale) + 'px) scale(' + scale + ')';
+    }
+    window.addEventListener('resize', resize);
+    resize();
+  }
+})(window.SHELL_CONFIG);

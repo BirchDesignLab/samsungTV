@@ -3,6 +3,7 @@
 # Settings come from the environment or companion/.env (not in git):
 #   COMPANION_DATA  folder with devices.json + the archive   (default ~/tv-analytics)
 #   MEDIA_DIR       videos the TV may play, mounted read-only  (default ./media)
+#   MEDIA_DEVICE    device slug allowed to use the library     (default samsung)
 #   ADGUARD_URL     AdGuard Home API                           (default http://127.0.0.1:3000)
 #   PORT            HTTP port                                  (default 8787)
 services:
@@ -18,7 +19,9 @@ services:
     environment:
       ADGUARD_URL: ${ADGUARD_URL:-http://127.0.0.1:3000}
       PORT: ${PORT:-8787}
+      MEDIA_DEVICE: ${MEDIA_DEVICE:-samsung}
       NO_WATCH: ${NO_WATCH:-0}
     volumes:
+      - /etc/localtime:/etc/localtime:ro
       - ${COMPANION_DATA:-${HOME}/tv-analytics}:/data
       - ${MEDIA_DIR:-./media}:/media:ro

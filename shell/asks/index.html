@@ -9,8 +9,6 @@
      no canvas, no full-screen animation, one small composited ticker.
      ES5 only (Chromium 63). Data: GET <brain>/api/summary every 60 s.
      In a browser: asks/index.html?brain=http://<companion>:8787 -->
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300;6..72,400&family=Geist:wght@400;500&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg: #0E0D0C; --bg-2: #161513; --ink: #F3EFE8; --ink-2: #C9C3B8; --muted: #8C867C; --faint: #5E5951;
@@ -32,7 +30,8 @@ body { width: 1920px; height: 1080px; overflow: hidden; color: var(--ink); font-
 #split { position: relative; height: 10px; margin-top: 46px; background: rgba(243,239,232,.16); border-radius: 5px; overflow: hidden; }
 #splitno { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--accent); -webkit-transition: width 1.2s ease; transition: width 1.2s ease; }
 #splitl { margin-top: 18px; font-size: 26px; color: var(--muted); }
-#all { position: absolute; left: 120px; top: 760px; width: 900px; font-family: var(--serif); font-size: 40px; line-height: 1.35; color: var(--ink-2); }
+#all { position: absolute; left: 120px; top: 680px; width: 900px; font-family: var(--serif); font-size: 38px; line-height: 1.35; color: var(--ink-2); }
+#switch { color: var(--accent-2); cursor: pointer; }
 #all b { font-weight: 400; color: var(--ink); }
 #all em { font-style: normal; color: var(--accent); }
 
@@ -56,20 +55,22 @@ body { width: 1920px; height: 1080px; overflow: hidden; color: var(--ink); font-
 #msg { position: absolute; left: 0; right: 0; top: 480px; text-align: center; font-family: var(--serif); font-size: 44px; color: var(--muted); }
 </style>
 </head>
-<body>
-<div id="top"><span class="cap">What this TV asks <b>/</b> <span id="label"></span></span><span class="cap" id="upd"></span></div>
-<div id="hero" style="display:none">
+<body data-tv-screen>
+<div id="top"><span class="cap">What this TV asks <b>/</b> <span id="label"></span></span><span class="cap" id="switch"></span><span class="cap" id="upd"></span></div>
+<div id="results" style="display:none">
+<div id="hero">
   <div id="today">0</div>
-  <div id="todayl">questions today. <em id="todayno">0</em> answered with no.</div>
+  <div id="todayl">DNS requests today. <em id="todayno">0</em> blocked.</div>
   <div id="split"><div id="splitno"></div></div>
   <div id="splitl" class="cap"></div>
 </div>
 <div id="all"></div>
+<div class="cap" style="position:absolute;left:1120px;top:138px">All days · requests by category</div>
 <div id="cats"></div>
 <div id="tick"><div id="tickin"></div></div>
+</div>
 <div id="msg">Asking the Companion…</div>
 <script src="../config.js"></script>
-<script src="../config.local.js"></script>
 <script src="asks.js"></script>
 </body>
 </html>

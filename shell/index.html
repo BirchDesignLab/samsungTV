@@ -6,44 +6,56 @@
 <title>Home</title>
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="css/shell.css">
+<link rel="stylesheet" href="css/lighthouse.css">
 </head>
 <body>
 <div id="stage">
-  <!-- Living Sky: back to front -->
-  <div class="L" id="sky"></div>
-  <div class="L" id="stars"></div>
-  <div id="above"><div id="orb"><div id="oglow"></div><div id="disc"></div></div></div>
-  <div class="L" id="deck"></div>
-  <div class="L" id="clouds"></div>
-  <div id="birds"><svg width="150" height="40" viewBox="0 0 150 40"><path d="M0 14 Q8 6 16 14 Q24 6 32 14 M40 24 Q47 17 54 24 Q61 17 68 24 M78 10 Q86 2 94 10 Q102 2 110 10 M116 28 Q122 22 128 28 Q134 22 140 28" fill="none" stroke-width="3" stroke-linecap="round"/></svg></div>
-  <div id="water"></div>
-  <div id="gcol"></div>
-  <div id="glit"><div class="gl g1"></div><div class="gl g2"></div></div>
-  <div id="ripple"></div>
-  <div id="horiz"></div>
-  <div class="L" id="land"></div>
-  <div id="beam"></div>
-  <div id="lampglow"></div>
-  <div class="L" id="fog"><div class="fogb f1"></div><div class="fogb f2"></div></div>
-  <div id="rain"><div class="drops near"></div></div>
-  <div class="L" id="flash"></div>
-
+  <canvas id="sky" width="1920" height="1080" aria-hidden="true"></canvas>
+  <div id="scene" aria-hidden="true">
+    <div id="stars"></div>
+    <div id="meteor"></div>
+    <div id="clouds"><i></i><i></i></div>
+    <div id="birds"><svg width="136" height="35" viewBox="0 0 136 35"><path d="M0 15 Q9 9 18 16 Q25 9 37 12 M43 29 Q49 24 56 29 Q61 23 70 25 M72 9 Q82 2 90 10 Q96 3 108 4 M110 22 Q117 17 123 23 Q128 17 135 19" fill="none" stroke="#18243c" stroke-width="2.6" stroke-linecap="round"/></svg></div>
+    <div id="beam"></div><div id="lampglow"></div>
+    <div id="fireflies"></div>
+    <div id="boat">
+      <svg width="119" height="84" viewBox="0 0 119 84">
+        <g fill="#0b162b" stroke="#0b162b" stroke-linejoin="round">
+          <path d="M22 47L97 44L83 55H29Z M60 44V32H77L82 44Z M56 31H79V34H56Z"/>
+          <path d="M52 45V5M41 44L16 20L52 13L89 20L64 45M52 11L22 46M53 12L94 43M52 12L52 40" fill="none" stroke-width="1.5"/>
+          <path d="M52 6l14 3-14 4" fill="#eb8152"/>
+          <path d="M65 36h5v5h-5zM72 36h4l2 5h-6z" fill="#ffd591" stroke="none"/>
+        </g>
+        <path d="M21 58h79m-70 3h48m-34 4h45m-54 4h29m-2 5h16m-29 4h14" stroke="#121b30" stroke-width="2" opacity=".6"/>
+        <circle cx="52" cy="5" r="1.9" fill="#ffe59d"/>
+      </svg>
+    </div>
+    <div id="glit"><canvas width="218" height="164"></canvas><canvas width="218" height="164"></canvas></div>
+    <div id="rain"><div class="drops"></div></div>
+    <div id="flash"></div>
+  </div>
   <div id="clock"><div id="time"></div><div id="date"></div></div>
   <div id="blk"></div>
   <div id="wx"></div>
   <div id="label"></div>
   <div id="dock"></div>
-  <div id="hint">&#9650;&nbsp; Edit apps</div>
+  <div id="quiet"><b>Back</b> View sky</div>
+  <div id="hint"><b>▲</b> Edit apps</div>
 
   <div id="edit">
     <h2>Your apps</h2>
     <p><b>OK</b> adds or removes &nbsp;·&nbsp; <b>Back</b> when done</p>
+    <div id="source">
+      <div id="sourceHint">▲ &nbsp; Home source</div>
+      <span>GitHub</span><span>Local</span>
+    </div>
     <div id="grid"></div>
   </div>
   <div id="toast"></div>
 </div>
+<div id="localStatus" role="status">Opening Local Home…</div>
 <script src="config.js"></script>
-<script src="config.local.js"></script>
+<script src="js/source.js"></script>
 <script src="js/sky.js"></script>
 <script src="js/shell.js"></script>
 </body>

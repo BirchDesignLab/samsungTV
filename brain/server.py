@@ -189,7 +189,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, b"forbidden", "text/plain")
         if target.is_dir():
             target = target / "index.html"
-        if not target.is_file():
+        if not target.is_file() or target.name.lower() == "config.local.js":
             return self.send(404, b"not found", "text/plain")
         ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
         if ctype.startswith("text/") or ctype.endswith("javascript"):

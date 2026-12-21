@@ -85,11 +85,6 @@ class AdGuard:
                 return
             older = nxt
 
-    def stats(self):
-        with urllib.request.urlopen(self.base + "/control/stats", timeout=3) as r:
-            s = json.loads(r.read())
-        return {"blocked": s.get("num_blocked_filtering"), "queries": s.get("num_dns_queries")}
-
 
 def merge(data, new_rows):
     """Merge rows into their month files. Returns how many were new."""

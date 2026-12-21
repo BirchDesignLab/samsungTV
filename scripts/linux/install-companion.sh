@@ -26,14 +26,14 @@ WATCH="${2-xvvl3S1bvH.TizenBrewStandalone}"
 mkdir -p "$DATA"
 [ -f "$DATA/tv-token.txt" ] || [ ! -f "$REPO/secrets/tv-token.txt" ] || cp "$REPO/secrets/tv-token.txt" "$DATA/tv-token.txt"
 
-# Set or clear "watch" on every device (only one TV today).
+# Only the Samsung runs TizenBrew. A watch-only DNS client is never a launch target.
 python3 - "$DATA/devices.json" "$WATCH" <<'EOF'
 import json, sys
 path, watch = sys.argv[1], sys.argv[2]
 d = json.load(open(path))
-for dev in d.values():
-    if watch: dev["watch"] = watch
-    else: dev.pop("watch", None)
+dev = d["samsung"]
+if watch: dev["watch"] = watch
+else: dev.pop("watch", None)
 json.dump(d, open(path, "w"))
 print("devices:", d)
 EOF
