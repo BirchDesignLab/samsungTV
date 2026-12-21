@@ -7,10 +7,12 @@ Home targets Tizen 5.0 at 1920 × 1080. All TV scripts are ES5. The Linux Compan
 Once this version is published and the Companion serves a compatible build, open Home in TizenBrew. From the dock, press **Up twice**. Choose **GitHub** with Left or **Local** with Right. Press **OK** to load the selection. Back or Down cancels the choice. Down on the dock still controls autolaunch.
 
 * **GitHub** is the default. The published Home module uses the revision selected by `boot.html`.
-* **Local** keeps that module open and displays the configured Companion's Home in a full-screen frame. The published module handles TizenBrew, remote forwarding and native app launches. The local screen must acknowledge loading its styles, script and panorama within 5.5 seconds. If it cannot, Home uses GitHub for this visit and tries Local again next time. The check is independent of AdGuard health.
+* **Local** keeps that module open and displays the configured Companion's Home in a full-screen frame. The published module handles TizenBrew, remote forwarding and native app launches.
 * The TV stores the preference. Dock and playback settings belong to their respective web origins. Choose GitHub to stay on the published UI. An ordinary web preview has no source selector.
 
-The first launch still depends on TizenBrew loading its published module. The fallback covers a missing local UI at startup. Weather, media and DNS data still require the Companion. If the laptop restarts while using a local screen, reopen Home. The switch does not select another DNS server or change the power-on watcher.
+Local has **5.5 seconds** to open Home, open Weather, Media or Asks, or return to Home. Home checks that the panorama, layout and source picker loaded. The apps confirm their remote controls are ready. If the laptop stops responding during a transition or a screen fails to start, the GitHub dock opens for this visit. The next launch retries Local.
+
+TizenBrew still needs to load the published module. If its source picker fails to load, the GitHub dock works without it. Reopen Home to retry the picker. Weather, media and DNS data still require the Companion. Switching sources leaves DNS and the power-on watcher unchanged.
 
 Local reads the version **served by the laptop**. To try a new build, update the runtime files and rebuild the existing Companion service with the same environment and mounts. Reopen Home or select Local again. Editing the Windows checkout alone has no effect. Changes to the published loader or the list of native apps handled by the outer module need a new release.
 

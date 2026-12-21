@@ -42,6 +42,11 @@ window.SHELL_CONFIG = {
   cfg.params = (preview && origin ? '?brain=' + encodeURIComponent(cfg.base) : '') +
     (device ? (preview && origin ? '&' : '?') + 'device=' + cfg.device : '');
   cfg.summary = function (slug) { return cfg.base + '/api/summary' + (slug ? '?device=' + encodeURIComponent(slug) : ''); };
+  cfg.navigate = function (page) {
+    // The laptop can stop responding before the next document even arrives.
+    if (cfg.toHost) cfg.toHost('navigating');
+    location.href = page + cfg.params;
+  };
 
   // Local Home runs inside the published TizenBrew page. Only its loopback
   // parent may forward input. A normal LAN browser remains a plain preview.
@@ -53,9 +58,9 @@ window.SHELL_CONFIG = {
         cfg.toHost = function (action, value) {
           window.parent.postMessage({ home: action, value: value }, brew);
         };
-        if (document.getElementById('sky')) {
-          if (cfg.localReady) cfg.localReady();
-        } else if (document.querySelector('[data-tv-screen]')) cfg.toHost('ready');
+        // Markup alone doesn't prove the new screen can handle Back.
+        if (cfg.localReady) cfg.localReady();
+        else if (cfg.appReady) cfg.toHost('ready');
       } else if (cfg.toHost && e.data.home === 'key') {
         var event = document.createEvent('Event');
         event.initEvent('keydown', true, true);

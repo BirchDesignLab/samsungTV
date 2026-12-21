@@ -100,7 +100,7 @@
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
     if (k === 37 || k === 39) { e.preventDefault(); switchTV(k === 37 ? -1 : 1); }
-    if (k === 10009 || k === 27 || k === 8) { e.preventDefault(); location.href = '../index.html' + cfg.params; }
+    if (k === 10009 || k === 27 || k === 8) { e.preventDefault(); cfg.navigate('../index.html'); }
   });
   $('switch').onclick = function () { switchTV(1); };
   var list = new XMLHttpRequest();
@@ -113,4 +113,5 @@
   list.send();
   load();
   setInterval(load, 60000);
+  cfg.appReady = true;
 })();

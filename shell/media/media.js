@@ -141,7 +141,7 @@
       else return;
     } else if (back) {
       if (path) load(path.split('/').slice(0, -1).join('/'), stack.pop());
-      else location.href = '../index.html' + cfg.params;
+      else cfg.navigate('../index.html');
     } else if (k === 13 || k === 415) {
       if (!items[sel]) load(path);
       else if (items[sel].dir) { stack.push(sel); load(relative(items[sel])); }
@@ -153,4 +153,5 @@
     e.preventDefault();
   });
   load('');
+  cfg.appReady = true;
 })();

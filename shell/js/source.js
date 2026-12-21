@@ -20,6 +20,10 @@
     if (!frame) return;
     frame.contentWindow.postMessage({ home: action, value: value }, cfg.brain);
   }
+  function waitForScreen() {
+    live = false;
+    timer = setTimeout(fallback, 5500);
+  }
   function fallback() {
     if (!frame) return;
     clearTimeout(timer);
@@ -40,7 +44,8 @@
       document.getElementById('localStatus').style.display = 'none';
       frame.style.visibility = 'visible';
       frame.focus();
-    } else if (live && action === 'source' && typeof value === 'boolean') choose(value);
+    } else if (live && action === 'navigating') waitForScreen();
+    else if (live && action === 'source' && typeof value === 'boolean') choose(value);
     else if (live && (action === 'open' || action === 'autolaunch')) handle(action, value);
   }
   function start(repo, command) {
@@ -55,13 +60,11 @@
     frame.title = 'Local Home';
     frame.style.visibility = 'hidden';
     frame.setAttribute('allowfullscreen', '');
-    timer = setTimeout(fallback, 5500);
+    waitForScreen();
     frame.onload = function () {
       if (!frame) return;
-      if (live) {
-        live = false;
-        timer = setTimeout(fallback, 5500);
-      }
+      // For browser-driven navigations without an advance notice.
+      if (live) waitForScreen();
       send('hello');
     };
     frame.src = cfg.brain + '/index.html';

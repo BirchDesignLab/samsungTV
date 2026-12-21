@@ -5,7 +5,13 @@
 (function () {
   'use strict';
   var CFG = window.SHELL_CONFIG;
-  var source = window.HomeSource;
+  // A failed download of the optional picker must not blank the published dock.
+  var source = window.HomeSource || {
+    hosting: function () { return false; },
+    enabled: function () { return false; },
+    preferred: function () { return false; },
+    start: function (repo) { repo(); }
+  };
   var onTV = !!(window.tizen && window.tizen.application);
   // Inside TizenBrew the page is proxied at 127.0.0.1:8081 and gets no tizen API.
   var inBrew = location.host === '127.0.0.1:8081';
@@ -189,7 +195,7 @@
     }
     if (app.page) {
       try { sessionStorage.setItem('home.return', app.id); } catch (e) {}
-      setTimeout(function () { location.href = app.page + CFG.params; }, 160);
+      setTimeout(function () { CFG.navigate(app.page); }, 160);
       return;
     }
     if (CFG.toHost) return CFG.toHost('open', app.id);
@@ -251,7 +257,7 @@
       else if (key === 'right') state.app = clamp(state.app + 1, 0, n - 1);
       else if (key === 'up' || (key === 'ok' && !n)) openEdit();
       else if (key === 'back') state.zone = 'quiet';
-      else if (key === 'down' && source.enabled()) toggleAuto();
+      else if (key === 'down' && (inBrew || CFG.toHost)) toggleAuto();
       else if (key === 'ok') launch(shownApps()[state.app]);
       return;
     }
@@ -415,6 +421,7 @@
     fit(); Sky.init(); tick(); sky(); buildDock(); buildEdit(); paint(); refresh(); counts();
     CFG.notice = toast;
     CFG.localReady = function () {
+      if (!window.HomeSource) return;  // Let the host recover if Local lost its picker.
       var attempts = 0;
       function check() {
         if ($('sky').getAttribute('data-scene') && getComputedStyle(stage).position === 'absolute') {

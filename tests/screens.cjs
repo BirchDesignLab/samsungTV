@@ -212,6 +212,17 @@ async function run() {
     assert.equal(await page.locator('.drops').evaluate(el=>getComputedStyle(el).animationName),'none');
     await key('ArrowUp');
     assert.equal(await page.locator('#source').isVisible(),false);
+    // A partial CDN response must still leave the published dock usable.
+    await page.route('**/js/source.js',route=>route.abort(),{times:1});
+    await page.goto(brew+modulePath+'/index.html');
+    await page.waitForSelector('#sky[data-scene]');
+    assert.equal(await page.locator('#dock .slot:visible').count(),8);
+    await key('ArrowRight');
+    assert.equal(await read('label'),'YouTube');
+    await key('ArrowUp'); await key('ArrowUp');
+    assert.equal(await page.locator('#source').isVisible(),false);
+    await key('Escape'); await key('ArrowDown');
+    assert.match(await read('toast'),/autolaunch/); // The simulated socket is offline.
     await page.goto(brew+modulePath+'/index.html');
     await page.waitForSelector('#sky[data-scene]');
     await key('ArrowUp');await key('ArrowUp');
@@ -246,13 +257,43 @@ async function run() {
     await key('Escape');
     await local.locator('#sky[data-scene]').waitFor();
     assert.equal(await local.locator('#label').innerText(),'Weather');
+    // Exercise the remaining local pages and Back through the host frame.
+    for (const selector of ['.it', '#todayno']) {
+      await key('ArrowRight'); await key('Enter');
+      await local.locator(selector).first().waitFor();
+      await key('Escape'); await local.locator('#sky[data-scene]').waitFor();
+    }
+    const expectFallback=async()=>{
+      await page.waitForSelector('#sky[data-scene]',{timeout:9500});
+      assert.equal(await page.locator('#localHome').count(),0);
+      assert.equal(await page.locator('#localStatus').isVisible(),false);
+      assert.equal(await choice(),'local');
+      assert.match(await read('toast'),/unavailable/);
+    };
+    // Existing markup is not enough if the screen's key handler never ran.
+    await page.route('**/weather/weather.js',route=>route.abort(),{times:1});
+    await key('ArrowLeft'); await key('ArrowLeft'); await key('Enter');
+    await local.locator('#tabs').waitFor();
+    await expectFallback();
+    await page.reload(); await local.locator('#sky[data-scene]').waitFor();
+    assert.equal(await local.locator('#label').innerText(),'Weather');
+    // Simulate a laptop reboot while opening an app. The next onload never fires.
+    let stalled;
+    await page.route('**/weather/index.html',route=>{stalled=route;},{times:1});
+    await key('Enter');
+    await expectFallback();
+    assert(stalled);
+    await stalled.abort().catch(()=>{}); // The fallback may have disposed of the frame.
+    // A broken Local picker must leave a way to switch back to GitHub.
+    await page.route(origin+'/js/source.js',route=>route.abort(),{times:1});
+    await page.reload();
+    await expectFallback();
+    await key('ArrowUp'); await key('ArrowUp');
+    await page.waitForSelector('#source.focus');
+    console.log('Published dock and Local recovered from missing scripts and a stalled navigation');
     offline=true;
     await page.reload();
-    await page.waitForSelector('#sky[data-scene]',{timeout:9500});
-    assert.equal(await page.locator('#localHome').count(),0);
-    assert.equal(await page.locator('#localStatus').isVisible(),false);
-    assert.equal(await choice(),'local');
-    assert.match(await read('toast'),/unavailable/);
+    await expectFallback();
     offline=false;
     await page.reload();
     await local.locator('#sky[data-scene]').waitFor();

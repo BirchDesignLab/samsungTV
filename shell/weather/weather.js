@@ -340,7 +340,7 @@
       else choose(0);
     } else if (k === 10009 || k === 27 || k === 8) {
       if (expanded) { expanded = false; render(); }
-      else location.href = '../index.html' + cfg.params;
+      else cfg.navigate('../index.html');
     } else return;
     e.preventDefault();
   });
@@ -373,4 +373,5 @@
   setInterval(tick, 30000);
   setInterval(refresh, 600000);
   setInterval(refreshAlerts, 300000);
+  cfg.appReady = true;
 })();
