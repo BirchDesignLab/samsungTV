@@ -1,5 +1,6 @@
 """Talking to a Samsung TV on the LAN: power state, open apps, power-on watcher."""
 import base64
+import http.client
 import json
 import os
 import ssl
@@ -23,10 +24,10 @@ def power(ip):
         return None
 
 
-def app_visible(ip, app_id):
+def app_visible(ip, app_id, timeout=4):
     """True/False from the TV's app status, None if the TV won't say."""
     try:
-        with urllib.request.urlopen(f"http://{ip}:8001/api/v2/applications/{app_id}", timeout=4) as r:
+        with urllib.request.urlopen(f"http://{ip}:8001/api/v2/applications/{app_id}", timeout=timeout) as r:
             v = json.loads(r.read()).get("visible")
         return None if v is None else bool(v)
     except Exception:
@@ -37,6 +38,20 @@ def rest_open(ip, app_id, timeout=10):
     req = urllib.request.Request(f"http://{ip}:8001/api/v2/applications/{app_id}", method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.status
+
+
+def open_jellyfin(ip):
+    """Try the installed TV client. A missing app or failed launch leaves Media usable."""
+    app_id = "AprZAARz4r.Jellyfin"
+    visible = app_visible(ip, app_id, timeout=1.5)
+    if visible is None:
+        return False
+    if visible:
+        return True
+    try:
+        return rest_open(ip, app_id, timeout=2.5) == 200
+    except (OSError, http.client.HTTPException):
+        return False
 
 
 def open_until_visible(ip, app_id, budget=90, poll=2, steady=3, hidden=5):

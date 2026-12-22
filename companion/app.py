@@ -311,7 +311,14 @@ class Handler(BaseHTTPRequestHandler):
         return self.file(S.shell, path.lstrip("/"))
 
     def do_POST(self):
-        if self.path.split("?", 1)[0] != "/api/launch":
+        path = self.path.split("?", 1)[0]
+        if path == "/api/media/launch":
+            # Only the configured media TV can be targeted, even from a Local frame.
+            if not self.media_allowed():
+                return self.json({"ok": False}, 403)
+            ip = S.device_ip(S.media_device) if S.media_device else None
+            return self.json({"ok": bool(ip) and tv.open_jellyfin(ip)})
+        if path != "/api/launch":
             return self.send(404, b"not found", "text/plain")
         try:
             body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 65536)))

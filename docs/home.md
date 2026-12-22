@@ -63,6 +63,12 @@ In a browser you can click a tab, day, map option or point on the tide chart. Op
 
 ## Docker and media
 
+On the TV, **Media** asks the Companion to open the installed Jellyfin app. Both Home sources use the same tile and keep its position in the dock. The Companion checks the configured media TV and launches a fixed app ID. Jellyfin handles sign-in and playback. Home needs no Jellyfin credentials.
+
+The built-in library opens if the TV has no Jellyfin client, the launch fails, or the Companion predates this shortcut. Browser previews always use the built-in library. Once Jellyfin opens, any playback error belongs to that session. Home cannot detect a codec error inside another app.
+
+The [optional Jellyfin TV build](../scripts/tv/jellyfin/) adds **Rotate video** to playback settings. Corrections stay on that TV for the selected video and viewer. Portrait clips keep their original orientation by default.
+
 Set `COMPANION_DATA`, `MEDIA_DIR`, `MEDIA_DEVICE`, `UID` and `GID` in the ignored `companion/.env` on the laptop. Quotes work for paths with spaces. Set `MEDIA_DIR` to the video library root only. Set `MEDIA_DEVICE` to a key from `devices.json` (default `samsung`). The server accepts media requests only from that address or loopback. The address check assumes a trusted LAN. It does not authenticate individual users. Keep port 8787 off the public internet. The service uses host networking to reach the local DNS API.
 
 Run from the root of the checkout that contains this version. The migration installer is only for replacing the legacy systemd services. It writes `companion/.env`, so use Compose for ordinary updates.
@@ -78,15 +84,15 @@ Health becomes ready after the first DNS poll. The container mounts the host clo
 ssh -N -L 127.0.0.1:18787:127.0.0.1:8787 user@companion
 ```
 
-Media lists folders and direct-play videos. It requests one reduced JPEG after selection settles. Linux decodes a frame with FFmpeg and retains up to 32 thumbnails in memory. The original file streams over HTTP with byte ranges. Codec support depends on the TV. No library scan, automatic conversion or Jellyfin server is required. Resume positions for the last 32 videos stay in the TV's local storage.
+The built-in library lists folders and direct-play videos. It requests one reduced JPEG after selection settles. Linux decodes a frame with FFmpeg and retains up to 32 thumbnails in memory. The original file streams over HTTP with byte ranges. Codec support depends on the TV. Resume positions for the last 32 videos stay in the TV's local storage.
 
 | Screen | Remote |
 |---|---|
 | Home | Left and Right select an app, OK opens it, Up edits the dock, Back hides the interface. Any navigation key restores it. Down toggles autolaunch inside TizenBrew. |
 | Weather | Left and Right change pages. Up and Down select days, map views or tide hours. OK resets the forecast selection or zooms the map. |
 | Asks | Left and Right switch TVs for this visit. Back returns Home to the original TV. |
-| Media | Up and Down select, Left and Right jump nine rows, OK opens or resumes, Play starts from the beginning, Back goes up one folder. |
-| Player | OK toggles playback. Left and Right seek ten seconds. Up and Down seek a minute. Back stops playback. |
+| Built-in library | Up and Down select, Left and Right jump nine rows, OK opens or resumes, Play starts from the beginning, Back goes up one folder. |
+| Built-in player | OK toggles playback. Left and Right seek ten seconds. Up and Down seek a minute. Back stops playback. |
 
 ## What the numbers mean
 

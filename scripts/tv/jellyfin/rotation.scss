@@ -1,0 +1,23 @@
+// Rotate only the picture. Keep the controls and Jellyfin overlay upright.
+// The player fills the viewport. Swap its axes for quarter turns *before*
+// rotating so a sideways 9:16 clip fits 16:9 without cropping or stretching.
+.videoPlayerContainer > video.htmlvideoplayer[data-jf-rotation] {
+    transform-origin: center center;
+    transform: rotate(180deg);
+}
+
+.videoPlayerContainer > video.htmlvideoplayer[data-jf-rotation='90'],
+.videoPlayerContainer > video.htmlvideoplayer[data-jf-rotation='270'] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100vh;
+    height: 100vw;
+    max-width: none;
+    max-height: none;
+    transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.videoPlayerContainer > video.htmlvideoplayer[data-jf-rotation='270'] {
+    transform: translate(-50%, -50%) rotate(-90deg);
+}
